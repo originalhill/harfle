@@ -1,0 +1,147 @@
+-- Harfle veritabanı. Supabase > SQL Editor'a tamamını yapıştırıp bir kez "Run" deyin.
+-- Tekrar çalıştırmak güvenlidir.
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  nickname text not null check (nickname ~ '^[A-Za-z0-9ÇĞİÖŞÜçğıöşü_ ]{3,16}$' and nickname = btrim(nickname)),
+  created_at timestamptz not null default now()
+);
+create unique index if not exists profiles_nickname_key on public.profiles (lower(nickname));
+
+create table if not exists public.games (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  day int not null check (day >= 1),
+  guesses text[] not null check (cardinality(guesses) between 1 and 6),
+  won boolean not null default false,
+  finished boolean not null default false,
+  imported boolean not null default false,   -- misafirken oynanan geçmiş: sıralamaya girmez
+  updated_at timestamptz not null default now(),
+  primary key (user_id, day),
+  check (finished = (won or cardinality(guesses) = 6))
+);
+
+-- Bugünün bulmaca numarası (İstanbul saati). Tarih config.js ile aynı olmalı.
+create or replace function public.harfle_today() returns int
+language sql stable set search_path = '' as $$
+  select ((now() at time zone 'Europe/Istanbul')::date - date '2026-12-26') + 1
+$$;
+
+-- Tahminler 5 Türkçe harf olmalı ve eski tahminler değiştirilememeli.
+create or replace function public.harfle_check_game() returns trigger
+language plpgsql set search_path = '' as $$
+declare g text;
+begin
+  foreach g in array new.guesses loop
+    if g is null or g !~ '^[abcçdefgğhıijklmnoöprsştuüvyz]{5}$' then
+      raise exception 'gecersiz tahmin';
+    end if;
+  end loop;
+  if tg_op = 'UPDATE' then
+    if old.finished
+       or cardinality(new.guesses) < cardinality(old.guesses)
+       or new.guesses[1:cardinality(old.guesses)] <> old.guesses
+       or new.day <> old.day or new.user_id <> old.user_id then
+      raise exception 'oyun degistirilemez';
+    end if;
+  end if;
+  new.updated_at := now();
+  return new;
+end $$;
+
+drop trigger if exists harfle_check_game on public.games;
+create trigger harfle_check_game before insert or update on public.games
+  for each row execute function public.harfle_check_game();
+
+-- Güvenlik (RLS): herkes yalnızca kendi verisini görür ve yazar.
+alter table public.profiles enable row level security;
+alter table public.games enable row level security;
+
+drop policy if exists "kendi profilini gor" on public.profiles;
+create policy "kendi profilini gor" on public.profiles for select to authenticated using (id = auth.uid());
+drop policy if exists "kendi profilini ekle" on public.profiles;
+create policy "kendi profilini ekle" on public.profiles for insert to authenticated with check (id = auth.uid());
+drop policy if exists "kendi profilini guncelle" on public.profiles;
+create policy "kendi profilini guncelle" on public.profiles for update to authenticated
+  using (id = auth.uid()) with check (id = auth.uid());
+
+drop policy if exists "kendi oyunlarini gor" on public.games;
+create policy "kendi oyunlarini gor" on public.games for select to authenticated using (user_id = auth.uid());
+drop policy if exists "bugunun oyununu ekle" on public.games;
+create policy "bugunun oyununu ekle" on public.games for insert to authenticated
+  with check (user_id = auth.uid() and not imported
+              and day between public.harfle_today() - 1 and public.harfle_today());
+drop policy if exists "bugunun oyununu guncelle" on public.games;
+create policy "bugunun oyununu guncelle" on public.games for update to authenticated
+  using (user_id = auth.uid() and day between public.harfle_today() - 1 and public.harfle_today())
+  with check (user_id = auth.uid() and not imported);
+
+revoke all on public.profiles, public.games from anon, authenticated;
+grant select, insert, update on public.profiles, public.games to authenticated;
+
+-- Misafir geçmişini hesaba bir kez aktarır (yalnızca hesapta hiç oyun yoksa).
+create or replace function public.import_history(history jsonb) returns int
+language plpgsql security definer set search_path = '' as $$
+declare item jsonb; n int := 0; gs text[]; w boolean; d int;
+begin
+  if auth.uid() is null then raise exception 'giris gerekli'; end if;
+  if exists (select 1 from public.games where user_id = auth.uid()) then return 0; end if;
+  for item in select * from jsonb_array_elements(history) limit 1000 loop
+    d := (item->>'day')::int;
+    gs := array(select jsonb_array_elements_text(item->'guesses'));
+    w := coalesce((item->>'won')::boolean, false);
+    if d >= 1 and d < public.harfle_today() and (w or cardinality(gs) = 6) then
+      insert into public.games (user_id, day, guesses, won, finished, imported)
+      values (auth.uid(), d, gs, w, true, true)
+      on conflict do nothing;
+      n := n + 1;
+    end if;
+  end loop;
+  return n;
+end $$;
+
+-- Sıralama. Yalnızca takma ad ve sayılar döner; e-posta veya kimlik dönmez.
+-- kind: 'today' | 'streak' | 'all'
+create or replace function public.leaderboard(kind text)
+returns table (rank bigint, nickname text, value int, detail int, is_me boolean)
+language sql stable security definer set search_path = '' as $$
+  with t as (select public.harfle_today() as today),
+  g as (select * from public.games where finished and not imported),
+  wins as (
+    select user_id, day, day - row_number() over (partition by user_id order by day) as grp
+    from g where won
+  ),
+  runs as (
+    select user_id, count(*)::int as len, max(day) as last_day from wins group by user_id, grp
+  ),
+  streaks as (
+    select r.user_id,
+      max(r.len) as best,
+      coalesce(max(r.len) filter (where r.last_day >= t.today - 1
+        and not exists (select 1 from g x where x.user_id = r.user_id and x.day > r.last_day)), 0) as cur
+    from runs r cross join t group by r.user_id
+  ),
+  rows as (
+    -- bugün: en az tahmin, eşitlikte ilk bitiren
+    select g.user_id, cardinality(g.guesses) as value, 0 as detail,
+           row_number() over (order by cardinality(g.guesses), g.updated_at) as rank
+    from g cross join t where kind = 'today' and g.won and g.day = t.today
+    union all
+    -- seri: güncel seri, eşitlikte en iyi seri
+    select s.user_id, s.cur, s.best, rank() over (order by s.cur desc, s.best desc)
+    from streaks s where kind = 'streak'
+    union all
+    -- puan: 1. tahminde 6 puan ... 6. tahminde 1 puan
+    select a.user_id, a.points, a.wins, rank() over (order by a.points desc, a.wins desc)
+    from (select user_id, sum(7 - cardinality(guesses))::int as points, count(*)::int as wins
+          from g where won group by user_id) a
+    where kind = 'all'
+  )
+  select r.rank, p.nickname, r.value, r.detail, coalesce(p.id = auth.uid(), false)
+  from rows r join public.profiles p on p.id = r.user_id
+  where r.rank <= 50 or p.id = auth.uid()
+  order by r.rank, p.nickname
+$$;
+
+revoke all on function public.import_history(jsonb), public.leaderboard(text) from public, anon, authenticated;
+grant execute on function public.import_history(jsonb) to authenticated;
+grant execute on function public.leaderboard(text) to anon, authenticated;

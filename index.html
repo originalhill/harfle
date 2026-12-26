@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Harfle – Günlük Kelime Oyunu</title>
+  <meta name="description" content="Her gün yeni bir Türkçe kelime. 6 tahminde bulabilir misin?">
+  <meta property="og:title" content="Harfle – Günlük Kelime Oyunu">
+  <meta property="og:image" content="paylasim.png">
+  <link rel="icon" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="side">
+      <button class="icon" data-open="help" aria-label="Nasıl oynanır?" title="Nasıl oynanır?">?</button>
+      <button class="icon" data-open="settings" aria-label="Ayarlar" title="Ayarlar">⚙</button>
+    </div>
+    <h1><img src="logo.png" alt="Harfle" width="758" height="116"></h1>
+    <div class="side right">
+      <button class="icon" data-open="stats" aria-label="İstatistikler" title="İstatistikler">📊</button>
+      <button class="icon" data-open="board-dialog" aria-label="Sıralama" title="Sıralama">🏆</button>
+    </div>
+  </header>
+  <p class="sub"><span id="daylabel">Günlük kelime oyunu</span><button id="account" class="link" hidden></button></p>
+
+  <main>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="grid" aria-label="Tahminler"></div>
+  </main>
+  <div id="keyboard" aria-label="Türkçe klavye"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <dialog id="help">
+    <form method="dialog"><button class="close" aria-label="Kapat">✕</button></form>
+    <h2>Nasıl oynanır?</h2>
+    <p>Günün 5 harfli kelimesini <b>6 tahminde</b> bul. Her tahmin geçerli bir Türkçe kelime olmalı; ardından <b>GİR</b> tuşuna bas.</p>
+    <p class="ex"><span class="mini correct">K</span><span class="mini">A</span><span class="mini">L</span><span class="mini">E</span><span class="mini">M</span></p>
+    <p><b>Yeşil:</b> K harfi kelimede var ve doğru yerde.</p>
+    <p class="ex"><span class="mini">D</span><span class="mini present">E</span><span class="mini">N</span><span class="mini">İ</span><span class="mini">Z</span></p>
+    <p><b>Sarı:</b> E harfi kelimede var ama başka yerde.</p>
+    <p class="ex"><span class="mini">B</span><span class="mini">U</span><span class="mini">L</span><span class="mini absent">U</span><span class="mini">T</span></p>
+    <p><b>Kırmızı:</b> bu U için kelimede yer yok.</p>
+    <p class="muted">I ile İ, O ile Ö gibi harfler birbirinden farklıdır. Şapkalı harfler şapkasız yazılır (kâğıt → KAĞIT). Her gün İstanbul saatiyle 00.00'da yeni kelime gelir.</p>
+  </dialog>
+
+  <dialog id="settings">
+    <form method="dialog"><button class="close" aria-label="Kapat">✕</button></form>
+    <h2>Ayarlar</h2>
+    <label class="row">Koyu tema <input type="checkbox" id="set-dark"></label>
+    <label class="row">Renk körü modu (simgeler) <input type="checkbox" id="set-symbols"></label>
+    <div id="account-area"></div>
+  </dialog>
+
+  <dialog id="stats">
+    <form method="dialog"><button class="close" aria-label="Kapat">✕</button></form>
+    <h2 id="stats-title">İstatistikler</h2>
+    <p id="result" hidden></p>
+    <div class="numbers" id="numbers"></div>
+    <h3>Tahmin dağılımı</h3>
+    <div id="dist"></div>
+    <div id="after" hidden>
+      <div class="next">Yeni kelimeye <b id="countdown">--:--:--</b></div>
+      <button class="primary" id="share">Sonucu paylaş</button>
+    </div>
+    <div id="signin-promo"></div>
+  </dialog>
+
+  <dialog id="board-dialog">
+    <form method="dialog"><button class="close" aria-label="Kapat">✕</button></form>
+    <h2>Sıralama</h2>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-kind="today">Bugün</button>
+      <button role="tab" data-kind="streak">Seri</button>
+      <button role="tab" data-kind="all">Tüm zamanlar</button>
+    </div>
+    <div id="board"></div>
+  </dialog>
+
+  <dialog id="nick">
+    <h2>Takma adını seç</h2>
+    <p>Sıralamada bu ad görünür. Gerçek adını ve e-postanı kimse görmez.</p>
+    <form id="nick-form">
+      <input id="nick-input" maxlength="16" autocomplete="off" placeholder="3–16 karakter" aria-label="Takma ad">
+      <p id="nick-error" class="error" role="alert"></p>
+      <button class="primary">Kaydet</button>
+      <button type="button" class="link" id="nick-later">Sonra</button>
+    </form>
+  </dialog>
+
+  <script src="config.js"></script>
+  <script src="words.js"></script>
+  <script src="app.js"></script>
+  <!-- Supabase sonradan yüklenir; ulaşılamazsa oyun yine çalışır. -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" async onload="Harfle.initCloud()"></script>
+</body>
+</html>
