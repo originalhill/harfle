@@ -49,6 +49,7 @@
   <dialog id="settings">
     <form method="dialog"><button class="close" aria-label="Kapat">✕</button></form>
     <h2>Ayarlar</h2>
+    <label class="row">Ses efektleri <input type="checkbox" id="set-sound"></label>
     <label class="row">Koyu tema <input type="checkbox" id="set-dark"></label>
     <label class="row">Renk körü modu (simgeler) <input type="checkbox" id="set-symbols"></label>
     <div id="account-area"></div>
@@ -65,6 +66,11 @@
       <div class="next">Yeni kelimeye <b id="countdown">--:--:--</b></div>
       <button class="primary" id="share">Sonucu paylaş</button>
     </div>
+    <h3>Ayrıntılar</h3>
+    <dl id="details"></dl>
+    <h3>Son 30 gün</h3>
+    <div id="history"></div>
+    <p class="muted">Yeşil: bildin (sayı = tahmin) · Kırmızı: bilemedin · Boş: oynamadın</p>
     <div id="signin-promo"></div>
   </dialog>
 

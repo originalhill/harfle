@@ -20,6 +20,9 @@ create table if not exists public.games (
   check (finished = (won or cardinality(guesses) = 6))
 );
 
+-- Çözüm süresi (saniye). Eski kurulumlara da eklenir.
+alter table public.games add column if not exists seconds int check (seconds between 0 and 86400);
+
 -- Bugünün bulmaca numarası (İstanbul saati). Tarih config.js ile aynı olmalı.
 create or replace function public.harfle_today() returns int
 language sql stable set search_path = '' as $$
@@ -90,8 +93,8 @@ begin
     gs := array(select jsonb_array_elements_text(item->'guesses'));
     w := coalesce((item->>'won')::boolean, false);
     if d >= 1 and d < public.harfle_today() and (w or cardinality(gs) = 6) then
-      insert into public.games (user_id, day, guesses, won, finished, imported)
-      values (auth.uid(), d, gs, w, true, true)
+      insert into public.games (user_id, day, guesses, won, finished, imported, seconds)
+      values (auth.uid(), d, gs, w, true, true, (item->>'seconds')::int)
       on conflict do nothing;
       n := n + 1;
     end if;
@@ -145,3 +148,19 @@ $$;
 revoke all on function public.import_history(jsonb), public.leaderboard(text) from public, anon, authenticated;
 grant execute on function public.import_history(jsonb) to authenticated;
 grant execute on function public.leaderboard(text) to anon, authenticated;
+
+-- Sizin için oyuncu özeti: Table Editor'da "player_stats" olarak görünür.
+-- Oyuncular bunu okuyamaz.
+create or replace view public.player_stats with (security_invoker = true) as
+  select p.nickname,
+    count(g.day) filter (where g.finished) as played,
+    count(g.day) filter (where g.won) as wins,
+    round(100.0 * count(g.day) filter (where g.won) / nullif(count(g.day) filter (where g.finished), 0)) as win_percent,
+    round(avg(cardinality(g.guesses)) filter (where g.won), 2) as avg_guesses,
+    coalesce(sum(7 - cardinality(g.guesses)) filter (where g.won), 0) as points,
+    round(avg(g.seconds) filter (where g.won)) as avg_seconds,
+    min(g.seconds) filter (where g.won) as best_seconds,
+    max(g.updated_at) as last_played
+  from public.profiles p left join public.games g on g.user_id = p.id
+  group by p.id, p.nickname;
+revoke all on public.player_stats from anon, authenticated;

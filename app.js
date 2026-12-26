@@ -39,6 +39,37 @@
   const game = () => games[DAY] || { guesses: [], won: false, finished: false };
   const save = () => write(storeKey(), games);
 
+  // ---------- Ses (dosya yok, tarayıcıda üretilir) ----------
+  const settings = read("harfle:settings", {});
+  settings.dark ??= matchMedia("(prefers-color-scheme: dark)").matches;
+  settings.symbols ??= false;
+  settings.sound ??= true;
+  let audio;
+  function tone(freq, dur = .07, { type = "sine", vol = .12, delay = 0 } = {}) {
+    if (!settings.sound) return;
+    try {
+      audio ||= new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      const t = audio.currentTime + delay, osc = audio.createOscillator(), gain = audio.createGain();
+      osc.type = type; osc.frequency.value = freq;
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(.001, t + dur);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(t); osc.stop(t + dur);
+    } catch { /* ses desteklenmiyor */ }
+  }
+  // Her harfin kendi notası var (alfabe sırasına göre yükselir)
+  const letterSound = ch => tone(330 * 2 ** (LETTERS.indexOf(ch) / 24), .08, { type: "triangle" });
+  const SOUNDS = {
+    del: () => tone(220, .07, { type: "triangle" }),
+    error: () => [0, .11].forEach(delay => tone(140, .09, { type: "square", vol: .06, delay })),
+    correct: () => tone(784, .2),
+    present: () => tone(587, .2),
+    absent: () => tone(233, .18, { type: "triangle" }),
+    win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .25, { delay: i * .1 })),
+    lose: () => [392, 330, 262].forEach((f, i) => tone(f, .3, { type: "triangle", delay: i * .18 }))
+  };
+
   // ---------- Oyun mantığı ----------
   function score(guess, answer) {
     const g = [...guess], a = [...answer], out = Array(5).fill("absent"), left = {};
@@ -129,6 +160,7 @@
   function shake(msg) {
     const line = lines[game().guesses.length];
     toast(msg);
+    SOUNDS.error();
     line.classList.remove("shake"); void line.offsetWidth; line.classList.add("shake");
   }
 
@@ -142,9 +174,13 @@
     else if (k === "DEL") {
       if (!current[cursor] && cursor > 0) cursor--;
       current[cursor] = "";
+      SOUNDS.del();
     } else {
       if (UNUSED.includes(k)) return;
       current[cursor] = k;
+      letterSound(k);
+      // Süre ilk harfle başlar
+      if (!game().guesses.length && !read("harfle:start:" + DAY, 0)) write("harfle:start:" + DAY, Date.now());
       cursor = Math.min(4, cursor + 1);
     }
     renderInput();
@@ -174,7 +210,9 @@
     const guesses = [...before.guesses, word];
     const won = word === ANSWER;
     const finished = won || guesses.length === 6;
-    games[DAY] = { guesses, won, finished };
+    const start = read("harfle:start:" + DAY, 0);
+    const seconds = finished && start ? Math.min(86400, Math.round((Date.now() - start) / 1000)) : null;
+    games[DAY] = { guesses, won, finished, seconds };
     resetRow();
     save();
     push(DAY);
@@ -188,6 +226,7 @@
       await sleep(250);                       // kare yan dönünce rengini değiştir
       tiles[i].classList.remove("filled", "selected");
       tiles[i].classList.add(marks[i]);
+      SOUNDS[marks[i]]();
       tiles[i].setAttribute("aria-label", `${upper(word[i])}, ${NAMES[marks[i]]}`);
       await sleep(250);
       tiles[i].classList.remove("flip");
@@ -201,7 +240,8 @@
         toast(["İnanılmaz!", "Müthiş!", "Harika!", "Çok iyi!", "Güzel!", "Kıl payı!"][row], 2500);
         for (const tile of tiles) { tile.classList.remove("lit"); tile.classList.add("win"); await sleep(90); }
         confetti();
-      } else toast(`Doğru kelime: ${upper(ANSWER)}`, 4000);
+        SOUNDS.win();
+      } else { toast(`Doğru kelime: ${upper(ANSWER)}`, 4000); SOUNDS.lose(); }
       await sleep(1600);
       busy = false;
       openStats();
@@ -244,8 +284,22 @@
       } else { run = 0; prev = null; }
     }
     const streak = prev !== null && prev >= DAY - 1 ? run : 0;
-    return { played: done.length, pct: done.length ? Math.round(wins * 100 / done.length) : 0, streak, best, dist };
+    const solved = done.map(([, g]) => g).filter(g => g.won);
+    const times = solved.map(g => g.seconds).filter(Number.isFinite);
+    const sum = list => list.reduce((a, b) => a + b, 0);
+    const openers = {};
+    done.forEach(([, g]) => openers[g.guesses[0]] = (openers[g.guesses[0]] || 0) + 1);
+    const opener = Object.entries(openers).sort((a, b) => b[1] - a[1])[0];
+    return {
+      played: done.length, pct: done.length ? Math.round(wins * 100 / done.length) : 0, streak, best, dist,
+      average: solved.length ? (sum(solved.map(g => g.guesses.length)) / solved.length).toLocaleString("tr-TR", { maximumFractionDigits: 2 }) : "–",
+      points: sum(solved.map(g => 7 - g.guesses.length)),
+      avgTime: times.length ? duration(Math.round(sum(times) / times.length)) : "–",
+      bestTime: times.length ? duration(Math.min(...times)) : "–",
+      opener: opener ? `${upper(opener[0])} (${opener[1]} kez)` : "–"
+    };
   }
+  const duration = s => s < 60 ? `${s} sn` : s < 3600 ? `${s / 60 | 0} dk ${s % 60} sn` : `${s / 3600 | 0} sa ${s % 3600 / 60 | 0} dk`;
 
   function openStats() {
     const s = stats(), g = game();
@@ -256,6 +310,16 @@
       const bar = el("div", { className: "bar" + (g.won && g.guesses.length === i + 1 ? " now" : ""), textContent: n });
       bar.style.width = `${Math.max(8, n * 90 / max)}%`;
       return el("div", { className: "bar-row" }, el("span", { textContent: i + 1 }), bar);
+    }));
+    $("details").replaceChildren(...[["Ortalama tahmin", s.average], ["Toplam puan", s.points], ["Ortalama süre", s.avgTime],
+      ["En hızlı çözüm", s.bestTime], ["En sık açılış kelimen", s.opener], ["Bu oyunun süresi", g.finished && Number.isFinite(g.seconds) ? duration(g.seconds) : "–"]]
+      .flatMap(([label, v]) => [el("dt", { textContent: label }), el("dd", { textContent: v })]));
+    $("history").replaceChildren(...Array.from({ length: Math.max(1, Math.min(30, DAY)) }, (_, i) => {
+      const d = DAY - Math.max(1, Math.min(30, DAY)) + 1 + i, past = games[d];
+      const cell = el("span", { textContent: past?.finished ? (past.won ? past.guesses.length : "✕") : "" });
+      if (past?.finished) cell.className = past.won ? "correct" : "absent";
+      cell.title = `#${d}`;
+      return cell;
     }));
     $("after").hidden = !g.finished;
     $("result").hidden = !g.finished;
@@ -305,8 +369,7 @@
   $("share").addEventListener("click", share);
 
   // ---------- Ayarlar ----------
-  const settings = read("harfle:settings", { dark: matchMedia("(prefers-color-scheme: dark)").matches, symbols: false });
-  for (const name of ["dark", "symbols"]) {
+  for (const name of ["sound", "dark", "symbols"]) {
     const box = $("set-" + name);
     box.checked = settings[name];
     document.documentElement.classList.toggle(name, settings[name]);
@@ -361,7 +424,7 @@
     toast("Takma adın kaydedildi");
   });
 
-  const fromRow = r => ({ guesses: r.guesses, won: r.won, finished: r.finished });
+  const fromRow = r => ({ guesses: r.guesses, won: r.won, finished: r.finished, seconds: r.seconds });
 
   // Bir günün oyununu buluta yazar. Başka cihazda farklı ilerlediyse buluttakini esas alır.
   let queue = Promise.resolve();
@@ -371,8 +434,10 @@
     queue = queue.then(async () => {
       const g = games[day];
       if (!g || user?.id !== uid) return;
-      const { error } = await db.from("games").upsert(
-        { user_id: uid, day, guesses: g.guesses, won: g.won, finished: g.finished }, { onConflict: "user_id,day" });
+      const row = { user_id: uid, day, guesses: g.guesses, won: g.won, finished: g.finished };
+      const send = data => db.from("games").upsert(data, { onConflict: "user_id,day" });
+      let { error } = await send({ ...row, seconds: g.seconds ?? null });
+      if (error?.code === "PGRST204") ({ error } = await send(row));   // supabase.sql henüz güncellenmemiş
       if (!error) return;
       const { data } = await db.from("games").select("*").eq("day", day).maybeSingle();
       if (user?.id !== uid) return;
@@ -406,7 +471,7 @@
       if (!rows.length) {
         // Yeni hesap: misafirken oynananları aktar
         const past = Object.entries(guest).filter(([d, g]) => +d < DAY && g.finished)
-          .map(([d, g]) => ({ day: +d, guesses: g.guesses, won: g.won }));
+          .map(([d, g]) => ({ day: +d, guesses: g.guesses, won: g.won, seconds: g.seconds }));
         if (past.length) {
           const { error } = await db.rpc("import_history", { history: past });
           if (error) throw error;
