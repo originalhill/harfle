@@ -321,12 +321,12 @@
       cell.title = `#${d}`;
       return cell;
     }));
-    $("after").hidden = !g.finished;
+    $("after").hidden = $("share").hidden = !g.finished;
     $("result").hidden = !g.finished;
     $("result").textContent = g.finished ? `Günün kelimesi: ${upper(ANSWER)}` : "";
     $("signin-promo").replaceChildren();
     if (db && !user) $("signin-promo").append(
-      el("p", { className: "muted", textContent: "Serin kaybolmasın ve sıralamaya girebilmek için giriş yap." }), googleButton());
+      el("p", { className: "muted", textContent: "İlerlemeni kaydetmek ve sıralamaya girmek için giriş yap." }), googleButton());
     show("stats");
   }
 
