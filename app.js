@@ -271,7 +271,8 @@
     const map = symbols ? { correct: "🟦", present: "🟧", absent: "⬛" } : { correct: "🟩", present: "🟨", absent: "🟥" };
     const text = `Harfle #${DAY} ${g.won ? g.guesses.length : "X"}/6\n\n` +
       g.guesses.map(w => score(w, ANSWER).map(m => map[m]).join("")).join("\n") +
-      `\n\n${location.origin}${location.pathname}`;
+      `\n\n${g.won ? `Bugünün kelimesini ${g.guesses.length} tahminde bildim` : "Bugünün kelimesini bulamadım"}` +
+      `\n${location.origin}${location.pathname}`;
     try {
       if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ text });
       else { await navigator.clipboard.writeText(text); $("share").textContent = "Kopyalandı ✓"; setTimeout(() => $("share").textContent = "Sonucu paylaş", 2000); }
