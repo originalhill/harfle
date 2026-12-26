@@ -3,8 +3,9 @@
   const CFG = window.HARFLE_CONFIG;
   const ANSWERS = window.HARFLE_ANSWERS;
   const VALID = new Set(window.HARFLE_VALID);
-  const ROWS = [["E","R","T","Y","U","I","O","P","Ğ","Ü"], ["A","S","D","F","G","H","J","K","L","Ş","İ"], ["ENTER","Z","C","V","B","N","M","Ö","Ç","DEL"]];
+  const ROWS = [["Q","W","E","R","T","Y","U","I","O","P","Ğ","Ü"], ["A","S","D","F","G","H","J","K","L","Ş","İ"], ["DEL","Z","X","C","V","B","N","M","Ö","Ç","ENTER"]];
   const LETTERS = "ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ";
+  const UNUSED = "QWX";                        // Türk alfabesinde yok: gri ve pasif
   const RANK = { absent: 1, present: 2, correct: 3 };
   const NAMES = { correct: "doğru yerde", present: "yanlış yerde", absent: "yok" };
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -32,7 +33,9 @@
   let user = null, nickname = null, db = null;
   const storeKey = () => user ? `harfle:u:${user.id}` : "harfle:guest";
   let games = read("harfle:guest", {});          // { gün: {guesses, won, finished} }
-  let current = "", busy = false;
+  let current, cursor, busy = false;           // current: satırdaki 5 kutu, cursor: seçili kutu
+  const resetRow = () => { current = Array(5).fill(""); cursor = 0; };
+  resetRow();
   const game = () => games[DAY] || { guesses: [], won: false, finished: false };
   const save = () => write(storeKey(), games);
 
@@ -48,7 +51,11 @@
   const lines = [], keys = {};
   for (let r = 0; r < 6; r++) {
     const line = el("div", { className: "line" });
-    for (let c = 0; c < 5; c++) line.append(el("div", { className: "tile" }));
+    for (let c = 0; c < 5; c++) {
+      const tile = el("div", { className: "tile" });
+      tile.addEventListener("click", () => select(r, c));
+      line.append(tile);
+    }
     lines.push(line); $("grid").append(line);
   }
   ROWS.forEach(row => {
@@ -57,6 +64,7 @@
       const label = k === "ENTER" ? "GİR" : k === "DEL" ? "⌫" : k;
       const b = el("button", { type: "button", className: "key" + (k.length > 1 ? " wide" : ""), textContent: label });
       b.setAttribute("aria-label", k === "DEL" ? "Sil" : label);
+      if (UNUSED.includes(k)) b.disabled = true;
       b.addEventListener("click", () => { b.blur(); press(k); });
       keys[k] = b; div.append(b);
     });
@@ -79,15 +87,35 @@
     });
     const { guesses } = game();
     lines.forEach((line, r) => {
-      const word = guesses[r] ? upper(guesses[r]) : r === guesses.length ? current : "";
+      const word = guesses[r] ? upper(guesses[r]) : "";
       const marks = guesses[r] ? score(guesses[r], ANSWER) : null;
       [...line.children].forEach((tile, i) => {
         tile.textContent = word[i] || "";
-        tile.className = "tile" + (marks ? " " + marks[i] : word[i] ? " filled" : "");
+        tile.className = "tile" + (marks ? " " + marks[i] : "");
         if (marks) { tile.setAttribute("aria-label", `${word[i]}, ${NAMES[marks[i]]}`); paintKey(word[i], marks[i]); }
         else tile.removeAttribute("aria-label");
       });
     });
+    renderInput();
+  }
+
+  // Aktif satır: yazılan harfler ve seçili kutu
+  function renderInput() {
+    const { guesses, finished } = game();
+    lines.forEach((line, r) => line.classList.toggle("active", !finished && r === guesses.length));
+    if (finished || guesses.length >= 6) return;
+    [...lines[guesses.length].children].forEach((tile, i) => {
+      const ch = current[i];
+      if (tile.textContent !== ch) tile.textContent = ch;
+      tile.classList.toggle("filled", !!ch);
+      tile.classList.toggle("selected", i === cursor);
+    });
+  }
+
+  function select(row, col) {
+    if (busy || game().finished || row !== game().guesses.length) return;
+    cursor = col;
+    renderInput();
   }
 
   let toastTimer;
@@ -108,20 +136,23 @@
   function press(k) {
     if (busy || game().finished) return;
     if (todayNumber() !== DAY) return location.reload();
-    const row = game().guesses.length;
     if (k === "ENTER") return submit();
-    if (k === "DEL") current = current.slice(0, -1);
-    else if (current.length < 5) current += k;
-    else return;
-    [...lines[row].children].forEach((tile, i) => {
-      const ch = current[i] || "";
-      if (tile.textContent !== ch) { tile.textContent = ch; tile.className = "tile" + (ch ? " filled" : ""); }
-    });
+    if (k === "LEFT") cursor = Math.max(0, cursor - 1);
+    else if (k === "RIGHT") cursor = Math.min(4, cursor + 1);
+    else if (k === "DEL") {
+      if (!current[cursor] && cursor > 0) cursor--;
+      current[cursor] = "";
+    } else {
+      if (UNUSED.includes(k)) return;
+      current[cursor] = k;
+      cursor = Math.min(4, cursor + 1);
+    }
+    renderInput();
   }
 
   document.addEventListener("keydown", e => {
     if (document.querySelector("dialog[open]") || e.ctrlKey || e.metaKey || e.altKey) return;
-    let k = e.key === "Enter" ? "ENTER" : e.key === "Backspace" ? "DEL" : null;
+    let k = { Enter: "ENTER", Backspace: "DEL", ArrowLeft: "LEFT", ArrowRight: "RIGHT" }[e.key] || null;
     if (!k && e.key.length === 1) {
       const ch = upper(e.key);
       if (LETTERS.includes(ch)) k = ch;
@@ -134,8 +165,8 @@
   });
 
   async function submit() {
-    if (current.length < 5) return shake("Yetersiz harf");
-    const word = lower(current);
+    if (current.includes("")) return shake("Yetersiz harf");
+    const word = lower(current.join(""));
     if (!VALID.has(word)) return shake("Kelime listesinde yok");
 
     busy = true;
@@ -144,9 +175,10 @@
     const won = word === ANSWER;
     const finished = won || guesses.length === 6;
     games[DAY] = { guesses, won, finished };
-    current = "";
+    resetRow();
     save();
     push(DAY);
+    lines.forEach(l => l.classList.remove("active"));
 
     const row = guesses.length - 1;
     const marks = score(word, ANSWER);
@@ -154,7 +186,7 @@
     for (let i = 0; i < 5; i++) {
       tiles[i].classList.add("flip");
       await sleep(250);                       // kare yan dönünce rengini değiştir
-      tiles[i].classList.remove("filled");
+      tiles[i].classList.remove("filled", "selected");
       tiles[i].classList.add(marks[i]);
       tiles[i].setAttribute("aria-label", `${upper(word[i])}, ${NAMES[marks[i]]}`);
       await sleep(250);
@@ -162,6 +194,7 @@
       tiles[i].classList.add("lit");
     }
     marks.forEach((m, i) => paintKey(upper(word[i]), m));
+    renderInput();                             // sıradaki satırı aç
 
     if (finished) {
       if (won) {
@@ -344,7 +377,7 @@
       if (user?.id !== uid) return;
       if (data && (data.finished || data.guesses.length >= g.guesses.length)) {
         if (JSON.stringify(data.guesses) === JSON.stringify(g.guesses)) return;
-        games[day] = fromRow(data); save(); current = ""; if (!busy) render();
+        games[day] = fromRow(data); save(); resetRow(); if (!busy) render();
         toast("Oyun diğer cihazındaki haliyle güncellendi", 3000);
       } else toast("Buluta kaydedilemedi, sonra tekrar denenecek", 3000);
     }).catch(() => {});
@@ -365,7 +398,7 @@
     const uid = user.id;
     const guest = read("harfle:guest", {});
     games = read(storeKey(), {});
-    current = "";
+    resetRow();
     render();
     try {
       let rows = await fetchRows();
@@ -405,7 +438,7 @@
   function onSession(session) {
     const next = session?.user || null;
     if (next?.id === user?.id) return;
-    user = next; nickname = null; current = "";
+    user = next; nickname = null; resetRow();
     renderAccount();
     if (user) sync();
     else { games = read("harfle:guest", {}); render(); }
