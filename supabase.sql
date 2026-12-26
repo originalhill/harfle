@@ -102,6 +102,14 @@ begin
   return n;
 end $$;
 
+-- Puan: tahmin (6..1) + hız bonusu + seri bonusu. app.js içindeki points() ile AYNI olmalı.
+create or replace function public.harfle_points(tries int, secs int, run bigint) returns int
+language sql immutable set search_path = '' as $$
+  select (7 - tries)
+    + case when secs <= 60 then 2 when secs <= 180 then 1 else 0 end
+    + case when run >= 7 then 2 when run >= 3 then 1 else 0 end
+$$;
+
 -- Sıralama. Yalnızca takma ad ve sayılar döner; e-posta veya kimlik dönmez.
 -- kind: 'today' | 'streak' | 'all'
 create or replace function public.leaderboard(kind text)
@@ -110,8 +118,14 @@ language sql stable security definer set search_path = '' as $$
   with t as (select public.harfle_today() as today),
   g as (select * from public.games where finished and not imported),
   wins as (
-    select user_id, day, day - row_number() over (partition by user_id order by day) as grp
+    select user_id, day, cardinality(guesses) as tries, seconds,
+           day - row_number() over (partition by user_id order by day) as grp
     from g where won
+  ),
+  scored as (
+    select user_id, public.harfle_points(tries, seconds,
+             row_number() over (partition by user_id, grp order by day)) as pts
+    from wins
   ),
   runs as (
     select user_id, count(*)::int as len, max(day) as last_day from wins group by user_id, grp
@@ -133,10 +147,10 @@ language sql stable security definer set search_path = '' as $$
     select s.user_id, s.cur, s.best, rank() over (order by s.cur desc, s.best desc)
     from streaks s where kind = 'streak'
     union all
-    -- puan: 1. tahminde 6 puan ... 6. tahminde 1 puan
+    -- puan: tahmin + hız + seri
     select a.user_id, a.points, a.wins, rank() over (order by a.points desc, a.wins desc)
-    from (select user_id, sum(7 - cardinality(guesses))::int as points, count(*)::int as wins
-          from g where won group by user_id) a
+    from (select user_id, sum(pts)::int as points, count(*)::int as wins
+          from scored group by user_id) a
     where kind = 'all'
   )
   select r.rank, p.nickname, r.value, r.detail, coalesce(p.id = auth.uid(), false)
@@ -152,15 +166,26 @@ grant execute on function public.leaderboard(text) to anon, authenticated;
 -- Sizin için oyuncu özeti: Table Editor'da "player_stats" olarak görünür.
 -- Oyuncular bunu okuyamaz.
 create or replace view public.player_stats with (security_invoker = true) as
+  with wins as (
+    select user_id, day, cardinality(guesses) as tries, seconds,
+           day - row_number() over (partition by user_id order by day) as grp
+    from public.games where won
+  ),
+  scored as (
+    select user_id, day, public.harfle_points(tries, seconds,
+             row_number() over (partition by user_id, grp order by day)) as pts
+    from wins
+  )
   select p.nickname,
     count(g.day) filter (where g.finished) as played,
     count(g.day) filter (where g.won) as wins,
     round(100.0 * count(g.day) filter (where g.won) / nullif(count(g.day) filter (where g.finished), 0)) as win_percent,
     round(avg(cardinality(g.guesses)) filter (where g.won), 2) as avg_guesses,
-    coalesce(sum(7 - cardinality(g.guesses)) filter (where g.won), 0) as points,
+    coalesce(sum(s.pts), 0) as points,
     round(avg(g.seconds) filter (where g.won)) as avg_seconds,
     min(g.seconds) filter (where g.won) as best_seconds,
     max(g.updated_at) as last_played
   from public.profiles p left join public.games g on g.user_id = p.id
+    left join scored s on s.user_id = g.user_id and s.day = g.day
   group by p.id, p.nickname;
 revoke all on public.player_stats from anon, authenticated;

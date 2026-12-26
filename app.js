@@ -271,16 +271,27 @@
     })();
   }
 
+  // ---------- Puan (supabase.sql içindeki harfle_points ile AYNI olmalı) ----------
+  function points(g, run) {
+    const base = 7 - g.guesses.length;
+    const speed = !Number.isFinite(g.seconds) ? 0 : g.seconds <= 60 ? 2 : g.seconds <= 180 ? 1 : 0;
+    const streak = run >= 7 ? 2 : run >= 3 ? 1 : 0;
+    return { base, speed, streak, total: base + speed + streak };
+  }
+
   // ---------- İstatistik ----------
   function stats() {
     const done = Object.entries(games).filter(([, g]) => g.finished).map(([d, g]) => [+d, g]).sort((a, b) => a[0] - b[0]);
     const dist = [0, 0, 0, 0, 0, 0];
-    let wins = 0, run = 0, best = 0, prev = null;
+    let wins = 0, run = 0, best = 0, prev = null, total = 0, todayPoints = null;
     for (const [d, g] of done) {
       if (g.won) {
         wins++; dist[g.guesses.length - 1]++;
         run = prev === d - 1 ? run + 1 : 1; prev = d;
         best = Math.max(best, run);
+        const p = points(g, run);
+        total += p.total;
+        if (d === DAY) todayPoints = p;
       } else { run = 0; prev = null; }
     }
     const streak = prev !== null && prev >= DAY - 1 ? run : 0;
@@ -293,7 +304,7 @@
     return {
       played: done.length, pct: done.length ? Math.round(wins * 100 / done.length) : 0, streak, best, dist,
       average: solved.length ? (sum(solved.map(g => g.guesses.length)) / solved.length).toLocaleString("tr-TR", { maximumFractionDigits: 2 }) : "–",
-      points: sum(solved.map(g => 7 - g.guesses.length)),
+      points: total, todayPoints,
       avgTime: times.length ? duration(Math.round(sum(times) / times.length)) : "–",
       bestTime: times.length ? duration(Math.min(...times)) : "–",
       opener: opener ? `${upper(opener[0])} (${opener[1]} kez)` : "–"
@@ -311,7 +322,8 @@
       bar.style.width = `${Math.max(8, n * 90 / max)}%`;
       return el("div", { className: "bar-row" }, el("span", { textContent: i + 1 }), bar);
     }));
-    $("details").replaceChildren(...[["Ortalama tahmin", s.average], ["Toplam puan", s.points], ["Ortalama süre", s.avgTime],
+    $("details").replaceChildren(...[["Bugünkü puan", s.todayPoints ? `${s.todayPoints.total} (tahmin ${s.todayPoints.base} + hız ${s.todayPoints.speed} + seri ${s.todayPoints.streak})` : "–"],
+      ["Toplam puan", s.points], ["Ortalama tahmin", s.average], ["Ortalama süre", s.avgTime],
       ["En hızlı çözüm", s.bestTime], ["En sık açılış kelimen", s.opener], ["Bu oyunun süresi", g.finished && Number.isFinite(g.seconds) ? duration(g.seconds) : "–"]]
       .flatMap(([label, v]) => [el("dt", { textContent: label }), el("dd", { textContent: v })]));
     $("history").replaceChildren(...Array.from({ length: Math.max(1, Math.min(30, DAY)) }, (_, i) => {
@@ -573,7 +585,7 @@
       if (r.is_me) row.className = "me";
       return row;
     })));
-    if (kind === "all") box.append(el("p", { className: "muted", textContent: "1. tahminde bilen 6 puan, 6. tahminde bilen 1 puan alır." }));
+    if (kind === "all") box.append(el("p", { className: "muted", textContent: "Puan: tahmin (6–1) + hız bonusu (en fazla 2) + seri bonusu (en fazla 2)." }));
     box.append(el("p", { className: "muted", textContent: user ? "Misafirken oynanan oyunlar sıralamaya sayılmaz." : "Sıralamaya girmek için giriş yap." }));
   }
   document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => loadBoard(b.dataset.kind)));
