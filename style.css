@@ -74,6 +74,7 @@ dialog p { font-size: 14px; line-height: 1.5; margin-bottom: 8px; }
 .row input { width: 20px; height: 20px; accent-color: var(--correct); }
 #account-area, #signin-promo { margin-top: 16px; text-align: center; }
 .primary { display: block; width: 100%; padding: 13px; margin-top: 12px; border-radius: 10px; background: var(--correct); color: #fff; font-weight: 700; }
+.google-official { display: flex; justify-content: center; min-height: 44px; margin-top: 8px; color-scheme: light; }
 .google { display: block; width: 100%; padding: 12px; margin-top: 8px; border: 2px solid var(--line); border-radius: 10px; font-weight: 700; }
 input#nick-input { width: 100%; padding: 12px; border: 2px solid var(--line); border-radius: 10px; background: var(--bg); }
 #nick-later { display: block; margin: 10px auto 0; font-size: 13px; }

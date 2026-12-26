@@ -5,6 +5,9 @@ window.HARFLE_CONFIG = {
   SUPABASE_URL: "https://pvxvjvvkaorlkkoivqng.supabase.co",   // örn. "https://abcdefgh.supabase.co"
   SUPABASE_KEY: "sb_publishable_K1S1h4M2Dl6_Q8Dqc2psvQ_3A92RqHM",   // "sb_publishable_..." ile başlayan anahtar
 
+  // Google OAuth İstemci Kimliği (herkese açıktır). "Client secret" buraya YAZILMAZ.
+  GOOGLE_CLIENT_ID: "814959235369-gfuh7mhjoql1gve83iov4sq2vae92mmj.apps.googleusercontent.com",
+
   // 1 numaralı bulmacanın tarihi (İstanbul saati).
   // supabase.sql içindeki tarihle AYNI olmalı.
   START_DATE: "2026-12-26"

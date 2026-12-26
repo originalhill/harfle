@@ -23,6 +23,8 @@ Without Supabase the game already works (guest mode). Steps 2–4 add Google log
 4. Paste the Client ID and Client Secret into the Supabase Google provider and enable it. The secret goes **only** there, never into your files.
 5. In Google Cloud, **publish** the consent screen. While it is in "Testing", only listed test users can sign in.
 
+The game uses Google's own sign-in button, so also put the **Client ID** (not the secret) in `GOOGLE_CLIENT_ID` in `config.js`. The same ID must stay listed in the Supabase Google provider.
+
 ## 4. Check it
 Play a word, sign in, choose a nickname, open 🏆.
 

@@ -381,7 +381,38 @@
   }
 
   // ---------- Hesap ve bulut ----------
+  // Google'ın kendi düğmesi: giriş bu sitede yapılır (supabase.co adresi görünmez).
+  let gsiNonce = null, gsiStarting = false;
+  async function initGoogle() {
+    const gsi = window.google?.accounts?.id;
+    if (!db || !gsi || !CFG.GOOGLE_CLIENT_ID || gsiNonce || gsiStarting || !window.crypto?.subtle) return;
+    gsiStarting = true;
+    const raw = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, "0")).join("");
+    const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
+    gsi.initialize({
+      client_id: CFG.GOOGLE_CLIENT_ID,
+      nonce: Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join(""),
+      use_fedcm_for_button: true,
+      callback: async ({ credential }) => {
+        const { error } = await db.auth.signInWithIdToken({ provider: "google", token: credential, nonce: raw });
+        if (error) { console.error(error); toast("Giriş yapılamadı. Lütfen tekrar dene.", 3000); }
+        else document.querySelectorAll("#settings[open], #stats[open]").forEach(d => d.close());
+      }
+    });
+    gsiNonce = raw;
+    renderAccount();
+    $("signin-promo").querySelector("button.google")?.replaceWith(googleButton());
+  }
+
   function googleButton() {
+    if (gsiNonce) {
+      const box = el("div", { className: "google-official" });
+      // Düğme, kutu sayfaya eklendikten sonra çizilir
+      queueMicrotask(() => window.google.accounts.id.renderButton(box,
+        { type: "standard", size: "large", text: "signin_with", locale: "tr", width: 280,
+          theme: settings.dark ? "filled_black" : "outline" }));
+      return box;
+    }
     const b = el("button", { type: "button", className: "google", textContent: "Google ile giriş yap" });
     b.addEventListener("click", async () => {
       const { error } = await db.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } });
@@ -505,6 +536,7 @@
     const next = session?.user || null;
     if (next?.id === user?.id) return;
     user = next; nickname = null; resetRow();
+    if (user) $("signin-promo").replaceChildren();
     renderAccount();
     if (user) sync();
     else { games = read("harfle:guest", {}); render(); }
@@ -514,6 +546,7 @@
     if (!CFG.SUPABASE_URL || !CFG.SUPABASE_KEY || !window.supabase) return;
     db = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY);
     renderAccount();
+    initGoogle();
     // Supabase çağrıları bu geri çağrının dışında yapılmalı (kilitlenmeyi önler).
     db.auth.onAuthStateChange((_event, session) => setTimeout(() => onSession(session), 0));
   }
@@ -549,5 +582,5 @@
   $("daylabel").textContent = `Günlük kelime oyunu · #${DAY}`;
   render();
   if (!read("harfle:seen", false)) { show("help"); write("harfle:seen", true); }
-  window.Harfle = { initCloud };
+  window.Harfle = { initCloud, initGoogle };
 })();
