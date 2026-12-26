@@ -97,6 +97,14 @@
       b.setAttribute("aria-label", k === "DEL" ? "Sil" : label);
       if (UNUSED.includes(k)) b.disabled = true;
       b.addEventListener("click", () => { b.blur(); press(k); });
+      b.addEventListener("pointerdown", e => {
+        if (reduceMotion) return;
+        const box = b.getBoundingClientRect(), wave = el("i", { className: "ripple" });
+        wave.style.left = `${e.clientX - box.left}px`;
+        wave.style.top = `${e.clientY - box.top}px`;
+        b.append(wave);
+        setTimeout(() => wave.remove(), 450);
+      });
       keys[k] = b; div.append(b);
     });
     $("keyboard").append(div);
@@ -231,6 +239,7 @@
       await sleep(250);
       tiles[i].classList.remove("flip");
       tiles[i].classList.add("lit");
+      if (marks[i] === "correct") sparkle(tiles[i]);
     }
     marks.forEach((m, i) => paintKey(upper(word[i]), m));
     renderInput();                             // sıradaki satırı aç
@@ -247,6 +256,30 @@
       openStats();
     }
     busy = false;
+  }
+
+  // Yeşil kareden saçılan küçük kıvılcımlar
+  function sparkle(tile) {
+    if (reduceMotion) return;
+    for (let i = 0; i < 8; i++) {
+      const dot = el("i", { className: "spark" }), angle = i * Math.PI / 4;
+      dot.style.setProperty("--x", `${Math.cos(angle) * 42}px`);
+      dot.style.setProperty("--y", `${Math.sin(angle) * 42}px`);
+      tile.append(dot);
+      setTimeout(() => dot.remove(), 650);
+    }
+  }
+
+  // Sayıları sıfırdan yukarı saydırır
+  function countUp(node, value, prefix) {
+    if (reduceMotion || !value) return;
+    const start = performance.now();
+    node.textContent = prefix + 0;
+    requestAnimationFrame(function step(now) {
+      const t = Math.min(1, (now - start) / 600);
+      node.textContent = prefix + Math.round(value * t);
+      if (t < 1) requestAnimationFrame(step);
+    });
   }
 
   function confetti() {
@@ -314,12 +347,17 @@
 
   function openStats() {
     const s = stats(), g = game();
-    $("numbers").replaceChildren(...[[s.played, "Oynanan"], ["%" + s.pct, "Kazanma"], [s.streak, "Güncel seri"], [s.best, "En iyi seri"]]
-      .map(([v, label]) => el("div", {}, el("b", { textContent: v }), el("span", { textContent: label }))));
+    $("numbers").replaceChildren(...[[s.played, "Oynanan"], [s.pct, "Kazanma", "%"], [s.streak, "Güncel seri"], [s.best, "En iyi seri"]]
+      .map(([v, label, prefix = ""]) => {
+        const big = el("b", { textContent: prefix + v });
+        countUp(big, v, prefix);
+        return el("div", {}, big, el("span", { textContent: label }));
+      }));
     const max = Math.max(1, ...s.dist);
     $("dist").replaceChildren(...s.dist.map((n, i) => {
       const bar = el("div", { className: "bar" + (g.won && g.guesses.length === i + 1 ? " now" : ""), textContent: n });
       bar.style.width = `${Math.max(8, n * 90 / max)}%`;
+      bar.style.animationDelay = `${i * 60}ms`;
       return el("div", { className: "bar-row" }, el("span", { textContent: i + 1 }), bar);
     }));
     $("details").replaceChildren(...[["Bugünkü puan", s.todayPoints ? `${s.todayPoints.total} (tahmin ${s.todayPoints.base} + hız ${s.todayPoints.speed} + seri ${s.todayPoints.streak})` : "–"],
@@ -593,6 +631,9 @@
   // ---------- Başlat ----------
   $("daylabel").textContent = `Günlük kelime oyunu · #${DAY}`;
   render();
+  lines.forEach((line, r) => [...line.children].forEach((tile, c) => tile.style.setProperty("--d", `${(r + c) * 45}ms`)));
+  $("grid").classList.add("intro");
+  setTimeout(() => $("grid").classList.remove("intro"), 900);
   if (!read("harfle:seen", false)) { show("help"); write("harfle:seen", true); }
   window.Harfle = { initCloud, initGoogle };
 })();
