@@ -128,6 +128,7 @@
     lines.forEach((line, r) => {
       const word = guesses[r] ? upper(guesses[r]) : "";
       const marks = guesses[r] ? score(guesses[r], ANSWER) : null;
+      line.classList.toggle("done", !!marks);
       [...line.children].forEach((tile, i) => {
         tile.textContent = word[i] || "";
         tile.className = "tile" + (marks ? " " + marks[i] : "");
@@ -151,8 +152,57 @@
     });
   }
 
+  // ---------- Kelime anlamı (Türkçe Vikisözlük) ----------
+  const meanings = new Map();
+  let meaningWord = "";
+  async function fetchMeanings(word) {
+    if (meanings.has(word)) return meanings.get(word);
+    const query = new URLSearchParams({ action: "parse", page: word, prop: "text", redirects: "1", format: "json", origin: "*" });
+    const res = await fetch(`https://tr.wiktionary.org/w/api.php?${query}`);
+    if (!res.ok) throw new Error(res.status);
+    const data = await res.json();
+    if (data.error && data.error.code !== "missingtitle") throw new Error(data.error.code);
+    const doc = new DOMParser().parseFromString(data.parse?.text["*"] || "", "text/html");
+    // Yalnızca "Türkçe" başlığı altındaki numaralı tanımlar
+    let turkish = false;
+    const found = [];
+    for (const node of doc.querySelectorAll("h2, ol > li")) {
+      if (node.tagName === "H2") { turkish = node.textContent.trim().startsWith("Türkçe"); continue; }
+      if (!turkish || node.closest(".references")) continue;
+      const copy = node.cloneNode(true);
+      copy.querySelectorAll("ul, ol, dl, sup, style, .mw-empty-elt").forEach(x => x.remove());
+      const text = copy.textContent.replace(/\s+/g, " ").trim();
+      if (text) found.push(text);
+      if (found.length === 3) break;
+    }
+    meanings.set(word, found);
+    return found;
+  }
+
+  async function showMeaning(word) {
+    meaningWord = word;
+    const body = $("meaning-body"), say = text => body.replaceChildren(el("p", { textContent: text }));
+    const link = (href, textContent) => el("a", { href, textContent, target: "_blank", rel: "noopener" });
+    $("meaning-word").textContent = upper(word);
+    say("Anlamı aranıyor…");
+    show("meaning");
+    let list;
+    try { list = await fetchMeanings(word); }
+    catch { if (meaningWord === word) say("Anlam yüklenemedi. İnternetini kontrol edip tekrar dene."); return; }
+    if (meaningWord !== word) return;
+    if (list.length) body.replaceChildren(
+      el("ol", {}, ...list.map(t => el("li", { textContent: t }))),
+      el("p", { className: "muted" }, "Kaynak: ", link(`https://tr.wiktionary.org/wiki/${encodeURIComponent(word)}`, "Vikisözlük"), " (CC BY-SA)"));
+    else body.replaceChildren(
+      el("p", { textContent: "Bu kelime için kısa bir açıklama bulunamadı." }),
+      el("p", {}, link(`https://www.google.com/search?q=${encodeURIComponent(word + " ne demek")}`, "İnternette ara")));
+  }
+
   function select(row, col) {
-    if (busy || game().finished || row !== game().guesses.length) return;
+    if (busy) return;
+    const past = game().guesses[row];
+    if (past) return showMeaning(past);
+    if (game().finished || row !== game().guesses.length) return;
     cursor = col;
     renderInput();
   }
@@ -242,6 +292,7 @@
       if (marks[i] === "correct") sparkle(tiles[i]);
     }
     marks.forEach((m, i) => paintKey(upper(word[i]), m));
+    lines[row].classList.add("done");
     renderInput();                             // sıradaki satırı aç
 
     if (finished) {
@@ -373,7 +424,9 @@
     }));
     $("after").hidden = $("share").hidden = !g.finished;
     $("result").hidden = !g.finished;
-    $("result").textContent = g.finished ? `Günün kelimesi: ${upper(ANSWER)}` : "";
+    const answerButton = el("button", { type: "button", className: "link", textContent: upper(ANSWER), title: "Anlamını gör" });
+    answerButton.onclick = () => showMeaning(ANSWER);
+    $("result").replaceChildren(...(g.finished ? ["Günün kelimesi: ", answerButton] : []));
     $("signin-promo").replaceChildren();
     if (db && !user) $("signin-promo").append(
       el("p", { className: "muted", textContent: "İlerlemeni kaydetmek ve sıralamaya girmek için giriş yap." }), googleButton());

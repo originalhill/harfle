@@ -46,6 +46,7 @@
     <p><b>Puan:</b> 1. tahminde 6, 6. tahminde 1 puan.<br>
       <b>Hız bonusu:</b> 1 dakika içinde +2, 3 dakika içinde +1.<br>
       <b>Seri bonusu:</b> üst üste 3. galibiyetten itibaren +1, 7. galibiyetten itibaren +2.</p>
+    <p>Girdiğin bir kelimenin <b>anlamını</b> görmek için üstüne dokun.</p>
     <p class="muted">I ile İ, O ile Ö gibi harfler birbirinden farklıdır. Şapkalı harfler şapkasız yazılır (kâğıt → KAĞIT). Her gün İstanbul saatiyle 00.00'da yeni kelime gelir.</p>
   </dialog>
 
@@ -86,6 +87,12 @@
       <button role="tab" data-kind="all">Tüm zamanlar</button>
     </div>
     <div id="board"></div>
+  </dialog>
+
+  <dialog id="meaning">
+    <form method="dialog"><button class="close" aria-label="Kapat">✕</button></form>
+    <h2 id="meaning-word"></h2>
+    <div id="meaning-body" aria-live="polite"></div>
   </dialog>
 
   <dialog id="nick">

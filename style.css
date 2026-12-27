@@ -130,6 +130,11 @@ tbody tr, table tr { animation: rise .3s ease-out backwards; }
 @keyframes shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @keyframes ripple { from { opacity: .3; } to { transform: scale(7); opacity: 0; } }
 @keyframes grow { from { width: 0; } }
+/* Kelime anlamı */
+.line.done .tile { cursor: pointer; touch-action: manipulation; }
+#meaning ol { padding-left: 20px; font-size: 14px; line-height: 1.5; margin-bottom: 10px; }
+#meaning li { margin-bottom: 6px; }
+#meaning a { color: inherit; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* Seçili kutu ve Türkçede olmayan tuşlar */
