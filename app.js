@@ -383,9 +383,11 @@
   async function share() {
     const g = game(), symbols = document.documentElement.classList.contains("symbols");
     const map = symbols ? { correct: "🟦", present: "🟧", absent: "⬛" } : { correct: "🟩", present: "🟨", absent: "🟥" };
-    const text = `Harfle #${DAY} ${g.won ? g.guesses.length : "X"}/6\n\n` +
+    // Bulmacanın tarihi, örn. 27.12.2026
+    const date = new Date(Date.parse(CFG.START_DATE) + (DAY - 1) * 864e5).toLocaleDateString("tr-TR", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" });
+    const text = `Harfle #${DAY} ${date} ${g.won ? g.guesses.length : "X"}/6\n\n` +
       g.guesses.map(w => score(w, ANSWER).map(m => map[m]).join("")).join("\n") +
-      `\n\n${g.won ? `Bugünün kelimesini ${g.guesses.length} tahminde bildim` : "Bugünün kelimesini bulamadım"}` +
+      `\n\n${g.won ? `Bugünün kelimesini ${g.guesses.length} tahminde bildim 😊👇` : "Bugünün kelimesini bulamadım"}` +
       `\n${location.origin}${location.pathname}`;
     try {
       if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ text });
