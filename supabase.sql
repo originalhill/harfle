@@ -111,11 +111,14 @@ language sql immutable set search_path = '' as $$
 $$;
 
 -- Sıralama. Yalnızca takma ad ve sayılar döner; e-posta veya kimlik dönmez.
--- kind: 'today' | 'streak' | 'all'
+-- kind: 'week' | 'streak' | 'all'  (hafta: pazartesi-pazar, İstanbul saati)
 create or replace function public.leaderboard(kind text)
 returns table (rank bigint, nickname text, value int, detail int, is_me boolean)
 language sql stable security definer set search_path = '' as $$
-  with t as (select public.harfle_today() as today),
+  with t as (
+    select public.harfle_today() as today,
+           public.harfle_today() - (extract(isodow from now() at time zone 'Europe/Istanbul')::int - 1) as week_start
+  ),
   g as (select * from public.games where finished and not imported),
   wins as (
     select user_id, day, cardinality(guesses) as tries, seconds,
@@ -123,7 +126,7 @@ language sql stable security definer set search_path = '' as $$
     from g where won
   ),
   scored as (
-    select user_id, public.harfle_points(tries, seconds,
+    select user_id, day, public.harfle_points(tries, seconds,
              row_number() over (partition by user_id, grp order by day)) as pts
     from wins
   ),
@@ -138,10 +141,13 @@ language sql stable security definer set search_path = '' as $$
     from runs r cross join t group by r.user_id
   ),
   rows as (
-    -- bugün: en az tahmin, eşitlikte ilk bitiren
-    select g.user_id, cardinality(g.guesses) as value, 0 as detail,
-           row_number() over (order by cardinality(g.guesses), g.updated_at) as rank
-    from g cross join t where kind = 'today' and g.won and g.day = t.today
+    -- hafta: bu haftanın puanları, eşitlikte galibiyet sayısı
+    select w.user_id, w.points as value, w.wins as detail,
+           rank() over (order by w.points desc, w.wins desc) as rank
+    from (select s.user_id, sum(s.pts)::int as points, count(*)::int as wins
+          from scored s cross join t where s.day between t.week_start and t.today
+          group by s.user_id) w
+    where kind = 'week'
     union all
     -- seri: güncel seri, eşitlikte en iyi seri
     select s.user_id, s.cur, s.best, rank() over (order by s.cur desc, s.best desc)

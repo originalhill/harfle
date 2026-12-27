@@ -658,8 +658,8 @@
   addEventListener("online", () => user && push(DAY));
 
   // ---------- Sıralama ----------
-  let boardKind = "today";
-  const HEADS = { today: ["Tahmin"], streak: ["Seri", "En iyi"], all: ["Puan", "Galibiyet"] };
+  let boardKind = "week";
+  const HEADS = { week: ["Puan", "Galibiyet"], streak: ["Seri", "En iyi"], all: ["Puan", "Galibiyet"] };
   async function loadBoard(kind) {
     boardKind = kind;
     document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.kind === kind));
@@ -678,7 +678,8 @@
       if (r.is_me) row.className = "me";
       return row;
     })));
-    if (kind === "all") box.append(el("p", { className: "muted", textContent: "Puan: tahmin (6–1) + hız bonusu (en fazla 2) + seri bonusu (en fazla 2)." }));
+    if (kind === "week") box.append(el("p", { className: "muted", textContent: "Hafta pazartesi 00.00'da (İstanbul saati) sıfırlanır." }));
+    if (kind !== "streak") box.append(el("p", { className: "muted", textContent: "Puan: tahmin (6–1) + hız bonusu (en fazla 2) + seri bonusu (en fazla 2)." }));
     box.append(el("p", { className: "muted", textContent: user ? "Misafirken oynanan oyunlar sıralamaya sayılmaz." : "Sıralamaya girmek için giriş yap." }));
   }
   document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => loadBoard(b.dataset.kind)));
