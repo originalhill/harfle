@@ -7,7 +7,7 @@ Günün 5 harfli kelimesini **6 tahminde** bulmaya çalışın. Yeni kelime her 
 ## Nasıl oynanır
 
 1. Beş harfli geçerli bir Türkçe kelime yazın.
-2. Tahmininizi göndermek için **GİR** tuşuna veya klavyenizdeki Enter tuşuna basın.
+2. Tahmininizi göndermek için **TAHMİN ET** düğmesine veya klavyenizdeki Enter tuşuna basın.
 3. Kutuların renkleri tahmininiz için ipuçları verir:
    - **Yeşil:** Harf kelimenin içinde ve doğru yerde.
    - **Sarı:** Harf kelimenin içinde ama yanlış yerde.
