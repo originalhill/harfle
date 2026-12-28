@@ -84,13 +84,18 @@
 
   // Daha önce sarı/kırmızı çıktığı halde aynı kutuya yeniden yazılan harfleri sayar
   function repeats(guesses, answer) {
-    const seen = {}, count = { present: 0, absent: 0 };    // seen: "kutu+harf" -> renk
+    const seen = {}, count = { present: 0, absent: 0, moved: 0 };    // seen: "kutu+harf" -> renk
+    const gone = new Set();                                          // kelimede hiç olmadığı öğrenilen harfler
     for (const word of guesses) {
       const marks = score(word, answer);
       [...word].forEach((ch, i) => {
         if (seen[i + ch]) count[seen[i + ch]]++;
-        else if (marks[i] !== "correct") seen[i + ch] = marks[i];
+        else {
+          if (gone.has(ch)) count.moved++;                           // kırmızı harf, başka kutuda
+          if (marks[i] !== "correct") seen[i + ch] = marks[i];
+        }
       });
+      [...word].forEach(ch => answer.includes(ch) || gone.add(ch));
     }
     return count;
   }
@@ -405,10 +410,10 @@
     const solved = done.map(([, g]) => g).filter(g => g.won);
     const times = solved.map(g => g.seconds).filter(Number.isFinite);
     const sum = list => list.reduce((a, b) => a + b, 0);
-    const waste = { present: 0, absent: 0 };
+    const waste = { present: 0, absent: 0, moved: 0 };
     done.forEach(([d, g]) => {
       const r = repeats(g.guesses, answerFor(d));
-      waste.present += r.present; waste.absent += r.absent;
+      waste.present += r.present; waste.absent += r.absent; waste.moved += r.moved;
     });
     const openers = {};
     done.forEach(([, g]) => openers[g.guesses[0]] = (openers[g.guesses[0]] || 0) + 1);
@@ -446,7 +451,8 @@
       ["Kazanılan / kaybedilen", `${s.wins} / ${s.losses}`], ["Arşivden oynanan", s.archive], ["Ortalama tahmin", s.average], ["Ortalama süre", s.avgTime],
       ["En hızlı çözüm", s.bestTime], ["En sık açılış kelimen", s.opener],
       ["Aynı yere tekrar yazılan sarı harf", s.waste.present], ["Aynı yere tekrar yazılan kırmızı harf", s.waste.absent],
-      ["Bu oyunda tekrarlanan (sarı / kırmızı)", g.finished ? Object.values(repeats(g.guesses, answer)).join(" / ") : "–"], ["Bu oyunun süresi", g.finished && Number.isFinite(g.seconds) ? duration(g.seconds) : "–"]]
+      ["Başka yerde tekrar kullanılan kırmızı harf", s.waste.moved],
+      ["Bu oyunda (sarı / kırmızı / başka yerde)", g.finished ? Object.values(repeats(g.guesses, answer)).join(" / ") : "–"], ["Bu oyunun süresi", g.finished && Number.isFinite(g.seconds) ? duration(g.seconds) : "–"]]
       .flatMap(([label, v]) => [el("dt", { textContent: label }), el("dd", { textContent: v })]));
     $("history").replaceChildren(...Array.from({ length: Math.max(1, Math.min(30, DAY)) }, (_, i) => {
       const d = DAY - Math.max(1, Math.min(30, DAY)) + 1 + i, past = games[d];
