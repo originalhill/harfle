@@ -2,11 +2,11 @@
 
 **Harfle**, her gün yeni bir Türkçe kelimeyle oynanan bir kelime tahmin oyunudur.
 
-Günün 5 harfli kelimesini **6 tahminde** bulmaya çalışın. Yeni kelime her gün İstanbul saatiyle 00.00'da gelir.
+Günün kelimesini **6 tahminde** bulmaya çalışın. Kelime bir gün 5, bir gün 6 harflidir. Yeni kelime her gün İstanbul saatiyle 00.00'da gelir.
 
 ## Nasıl oynanır
 
-1. Beş harfli geçerli bir Türkçe kelime yazın.
+1. Günün uzunluğunda (5 veya 6 harfli) geçerli bir Türkçe kelime yazın.
 2. Tahmininizi göndermek için **TAHMİN ET** düğmesine veya klavyenizdeki Enter tuşuna basın.
 3. Kutuların renkleri tahmininiz için ipuçları verir:
    - **Yeşil:** Harf kelimenin içinde ve doğru yerde.
@@ -41,7 +41,7 @@ Bu U harfi kelimenin içinde değilse kırmızı olur.
 
 ## Özellikler
 
-- Günlük 5 harfli Türkçe bulmacalar
+- Günlük 5 ve 6 harfli Türkçe bulmacalar
 - Türkçe klavye ve fiziksel klavye desteği
 - Fare ve dokunmatik ekran desteği
 - Koyu tema

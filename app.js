@@ -2,7 +2,8 @@
 (() => {
   const CFG = window.HARFLE_CONFIG;
   const ANSWERS = window.HARFLE_ANSWERS;
-  const VALID = new Set(window.HARFLE_VALID);
+  const ANSWERS6 = window.HARFLE_ANSWERS6;
+  const VALID = new Set([...window.HARFLE_VALID, ...window.HARFLE_VALID6]);
   const ROWS = [["Q","W","E","R","T","Y","U","I","O","P","Ğ","Ü"], ["A","S","D","F","G","H","J","K","L","Ş","İ"], ["Z","X","C","V","B","N","M","Ö","Ç","DEL"]];
   const LETTERS = "ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ";
   const UNUSED = "QWX";                        // Türk alfabesinde yok: gri ve pasif
@@ -24,7 +25,14 @@
   const dateFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" });
   const todayNumber = () => Math.round((Date.parse(dateFmt.format(new Date())) - Date.parse(CFG.START_DATE)) / 864e5) + 1;
   const DAY = todayNumber();
-  const answerFor = d => ANSWERS[(((d - 1) % ANSWERS.length) + ANSWERS.length) % ANSWERS.length];
+  // SIX_DAY'den itibaren günler sırayla 6 ve 5 harfli. İki liste de kaldığı yerden devam eder.
+  const SIX_DAY = Math.round((Date.parse(CFG.SIX_START) - Date.parse(CFG.START_DATE)) / 864e5) + 1;
+  const isSix = d => d >= SIX_DAY && (d - SIX_DAY) % 2 === 0;
+  const answerFor = d => {
+    const list = isSix(d) ? ANSWERS6 : ANSWERS;
+    const i = d < SIX_DAY ? d - 1 : isSix(d) ? (d - SIX_DAY) / 2 : SIX_DAY - 1 + (d - SIX_DAY - 1) / 2;
+    return list[((i % list.length) + list.length) % list.length];
+  };
   const dateOf = (d, options = { day: "2-digit", month: "2-digit", year: "numeric" }) =>
     new Date(Date.parse(CFG.START_DATE) + (d - 1) * 864e5).toLocaleDateString("tr-TR", { timeZone: "UTC", ...options });
   let day = DAY, answer = answerFor(DAY);       // ekrandaki bulmaca (arşivde geçmiş bir gün)
@@ -38,7 +46,7 @@
   const storeKey = () => user ? `harfle:u:${user.id}` : "harfle:guest";
   let games = read("harfle:guest", {});          // { gün: {guesses, won, finished} }
   let current, cursor, busy = false;           // current: satırdaki 5 kutu, cursor: seçili kutu
-  const resetRow = () => { current = Array(5).fill(""); cursor = 0; };
+  const resetRow = () => { current = Array(answer.length).fill(""); cursor = 0; };
   resetRow();
   const game = () => games[day] || { guesses: [], won: false, finished: false };
   const save = () => write(storeKey(), games);
@@ -76,7 +84,7 @@
 
   // ---------- Oyun mantığı ----------
   function score(guess, answer) {
-    const g = [...guess], a = [...answer], out = Array(5).fill("absent"), left = {};
+    const g = [...guess], a = [...answer], out = Array(g.length).fill("absent"), left = {};
     a.forEach((ch, i) => g[i] === ch ? out[i] = "correct" : left[ch] = (left[ch] || 0) + 1);
     g.forEach((ch, i) => { if (out[i] !== "correct" && left[ch]) { out[i] = "present"; left[ch]--; } });
     return out;
@@ -104,11 +112,6 @@
   const lines = [], keys = {};
   for (let r = 0; r < 6; r++) {
     const line = el("div", { className: "line" });
-    for (let c = 0; c < 5; c++) {
-      const tile = el("div", { className: "tile" });
-      tile.addEventListener("click", () => select(r, c));
-      line.append(tile);
-    }
     lines.push(line); $("grid").append(line);
   }
   ROWS.forEach(row => {
@@ -146,7 +149,22 @@
     key.setAttribute("aria-label", `${letter}, ${NAMES[state]}`);
   }
 
+  // Satırdaki kutu sayısını günün kelimesine göre ayarlar (5 ya da 6)
+  function fitGrid() {
+    const n = answer.length;
+    document.documentElement.classList.toggle("six", n === 6);
+    lines.forEach((line, r) => {
+      if (line.children.length === n) return;
+      line.replaceChildren(...Array.from({ length: n }, (_, c) => {
+        const tile = el("div", { className: "tile" });
+        tile.addEventListener("click", () => select(r, c));
+        return tile;
+      }));
+    });
+  }
+
   function render() {
+    fitGrid();
     Object.values(keys).forEach(k => {
       k.classList.remove("absent", "present", "correct");
       delete k.dataset.state;
@@ -257,7 +275,7 @@
     if (todayNumber() !== DAY) return location.reload();
     if (k === "ENTER") return submit();
     if (k === "LEFT") cursor = Math.max(0, cursor - 1);
-    else if (k === "RIGHT") cursor = Math.min(4, cursor + 1);
+    else if (k === "RIGHT") cursor = Math.min(answer.length - 1, cursor + 1);
     else if (k === "DEL") {
       if (!current[cursor] && cursor > 0) cursor--;
       current[cursor] = "";
@@ -268,7 +286,7 @@
       letterSound(k);
       // Süre ilk harfle başlar
       if (!game().guesses.length && !read("harfle:start:" + day, 0)) write("harfle:start:" + day, Date.now());
-      cursor = Math.min(4, cursor + 1);
+      cursor = Math.min(answer.length - 1, cursor + 1);
     }
     renderInput();
   }
@@ -308,7 +326,7 @@
     const row = guesses.length - 1;
     const marks = score(word, answer);
     const tiles = [...lines[row].children];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < word.length; i++) {
       tiles[i].classList.add("flip");
       await sleep(250);                       // kare yan dönünce rengini değiştir
       tiles[i].classList.remove("filled", "selected");
@@ -556,7 +574,7 @@
   function showDay(d) {
     day = d; answer = answerFor(d);
     resetRow(); render();
-    $("daylabel").textContent = d === DAY ? `Günlük kelime oyunu · #${DAY}` : `Arşiv · ${dateOf(d)} · #${d}`;
+    $("daylabel").textContent = d === DAY ? `Günlük kelime · #${DAY} · ${answer.length} harf` : `Arşiv · ${dateOf(d)} · ${answer.length} harf`;
   }
 
   function renderHome() {
@@ -564,7 +582,7 @@
     const hour = new Date().getHours();
     const hello = hour >= 5 && hour < 12 ? "Günaydın" : hour >= 12 && hour < 18 ? "İyi günler" : hour >= 18 && hour < 22 ? "İyi akşamlar" : "İyi geceler";
     $("home-hello").textContent = `${hello}${user && nickname ? `, ${nickname}` : ""}!`;
-    $("home-title").textContent = !g?.finished ? "Bugünün bulmacası seni bekliyor."
+    $("home-title").textContent = !g?.finished ? `Bugünün ${answerFor(DAY).length} harfli bulmacası seni bekliyor.`
       : g.won ? `Bugünün kelimesini ${g.guesses.length} tahminde bildin. 🎉` : "Bugünün kelimesini bulamadın. Yarın yine dene!";
     $("home-today").textContent = g?.finished ? "Bugünün bulmacasını gör" : "Bugünün bulmacasını çöz";
   }
@@ -613,6 +631,7 @@
         } else if (g?.guesses.length) { cell.classList.add("present"); cell.append(el("small", { textContent: "…" })); status = "yarım kaldı"; }
         else cell.classList.add("playable");
         if (d === DAY) cell.classList.add("today");
+        if (isSix(d)) { cell.classList.add("six"); status += ", 6 harfli"; }
         cell.setAttribute("aria-label", `${dateOf(d)}, ${status}`);
         cell.onclick = () => openDay(d);
       }

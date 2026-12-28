@@ -32,13 +32,20 @@ language sql stable set search_path = '' as $$
   select ((now() at time zone 'Europe/Istanbul')::date - date '2026-12-26') + 1
 $$;
 
--- Tahminler 5 Türkçe harf olmalı ve eski tahminler değiştirilememeli.
+-- Kelime uzunluğu: ilk 6 harfli günden itibaren bir gün 6, bir gün 5. Tarih config.js (SIX_START) ile aynı olmalı.
+create or replace function public.harfle_length(d int) returns int
+language sql immutable set search_path = '' as $$
+  select case when d >= (date '2026-12-30' - date '2026-12-26') + 1
+               and (d - ((date '2026-12-30' - date '2026-12-26') + 1)) % 2 = 0 then 6 else 5 end
+$$;
+
+-- Tahminler günün uzunluğunda Türkçe harfler olmalı ve eski tahminler değiştirilememeli.
 create or replace function public.harfle_check_game() returns trigger
 language plpgsql set search_path = '' as $$
 declare g text;
 begin
   foreach g in array new.guesses loop
-    if g is null or g !~ '^[abcçdefgğhıijklmnoöprsştuüvyz]{5}$' then
+    if g is null or g !~ ('^[abcçdefgğhıijklmnoöprsştuüvyz]{' || public.harfle_length(new.day) || '}$') then
       raise exception 'gecersiz tahmin';
     end if;
   end loop;

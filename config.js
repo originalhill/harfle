@@ -14,5 +14,9 @@ window.HARFLE_CONFIG = {
 
   // 1 numaralı bulmacanın tarihi (İstanbul saati).
   // supabase.sql içindeki tarihle AYNI olmalı.
-  START_DATE: "2026-12-26"
+  START_DATE: "2026-12-26",
+
+  // 6 harfli kelimelerin ilk günü. Bu günden itibaren bir gün 6, bir gün 5 harf.
+  // supabase.sql içindeki tarihle AYNI olmalı.
+  SIX_START: "2026-12-30"
 };

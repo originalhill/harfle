@@ -26,6 +26,8 @@ h1 img { width: min(220px, 100%); height: auto; }
 main { flex: 1; display: flex; align-items: center; justify-content: center; position: relative; width: 100%; min-height: 0; }
 #grid { display: grid; gap: 6px; }
 .line { display: grid; grid-template-columns: repeat(5, var(--tile)); gap: 6px; }
+html.six { --tile: min(58px, 13.6vw, calc((100dvh - 388px) / 6.4)); }
+html.six .line { grid-template-columns: repeat(6, var(--tile)); }
 .tile {
   height: var(--tile); display: grid; place-items: center; position: relative;
   border: 2px solid var(--line); border-radius: 10px; background: var(--card);
@@ -144,6 +146,8 @@ body.home #home { display: flex; flex-direction: column; justify-content: safe c
 #calendar button { aspect-ratio: 1; border-radius: 8px; border: 2px solid transparent; font-size: 13px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
 #calendar button:disabled { opacity: .3; cursor: default; }
 #calendar small { font-size: 9px; }
+#calendar button { position: relative; }
+#calendar .six::after { content: "6"; position: absolute; top: 1px; right: 3px; font-size: 9px; font-weight: 800; opacity: .7; }
 #calendar .playable { border-color: var(--line); }
 #calendar .correct, #calendar .present, #calendar .absent { background: var(--c); border-color: var(--c); color: #fff; }
 #calendar .late { border: 2px dashed #fff; }
