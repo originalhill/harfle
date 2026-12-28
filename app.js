@@ -82,6 +82,19 @@
     return out;
   }
 
+  // Daha önce sarı/kırmızı çıktığı halde aynı kutuya yeniden yazılan harfleri sayar
+  function repeats(guesses, answer) {
+    const seen = {}, count = { present: 0, absent: 0 };    // seen: "kutu+harf" -> renk
+    for (const word of guesses) {
+      const marks = score(word, answer);
+      [...word].forEach((ch, i) => {
+        if (seen[i + ch]) count[seen[i + ch]]++;
+        else if (marks[i] !== "correct") seen[i + ch] = marks[i];
+      });
+    }
+    return count;
+  }
+
   // ---------- Çizim ----------
   const lines = [], keys = {};
   for (let r = 0; r < 6; r++) {
@@ -392,11 +405,16 @@
     const solved = done.map(([, g]) => g).filter(g => g.won);
     const times = solved.map(g => g.seconds).filter(Number.isFinite);
     const sum = list => list.reduce((a, b) => a + b, 0);
+    const waste = { present: 0, absent: 0 };
+    done.forEach(([d, g]) => {
+      const r = repeats(g.guesses, answerFor(d));
+      waste.present += r.present; waste.absent += r.absent;
+    });
     const openers = {};
     done.forEach(([, g]) => openers[g.guesses[0]] = (openers[g.guesses[0]] || 0) + 1);
     const opener = Object.entries(openers).sort((a, b) => b[1] - a[1])[0];
     return {
-      played: done.length, pct: done.length ? Math.round(wins * 100 / done.length) : 0, streak, best, dist,
+      waste, played: done.length, pct: done.length ? Math.round(wins * 100 / done.length) : 0, streak, best, dist,
       average: solved.length ? (sum(solved.map(g => g.guesses.length)) / solved.length).toLocaleString("tr-TR", { maximumFractionDigits: 2 }) : "–",
       points: total, todayPoints, week, wins, losses: done.length - wins,
       averagePoints: done.length ? (total / done.length).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) : "–",
@@ -426,7 +444,9 @@
     $("details").replaceChildren(...[["Bugünkü puan", s.todayPoints ? `${s.todayPoints.total} (tahmin ${s.todayPoints.base} + hız ${s.todayPoints.speed} + seri ${s.todayPoints.streak})` : "–"],
       ["Toplam puan", s.points], ["Bu haftaki puan", s.week], ["Oyun başına puan", s.averagePoints],
       ["Kazanılan / kaybedilen", `${s.wins} / ${s.losses}`], ["Arşivden oynanan", s.archive], ["Ortalama tahmin", s.average], ["Ortalama süre", s.avgTime],
-      ["En hızlı çözüm", s.bestTime], ["En sık açılış kelimen", s.opener], ["Bu oyunun süresi", g.finished && Number.isFinite(g.seconds) ? duration(g.seconds) : "–"]]
+      ["En hızlı çözüm", s.bestTime], ["En sık açılış kelimen", s.opener],
+      ["Aynı yere tekrar yazılan sarı harf", s.waste.present], ["Aynı yere tekrar yazılan kırmızı harf", s.waste.absent],
+      ["Bu oyunda tekrarlanan (sarı / kırmızı)", g.finished ? Object.values(repeats(g.guesses, answer)).join(" / ") : "–"], ["Bu oyunun süresi", g.finished && Number.isFinite(g.seconds) ? duration(g.seconds) : "–"]]
       .flatMap(([label, v]) => [el("dt", { textContent: label }), el("dd", { textContent: v })]));
     $("history").replaceChildren(...Array.from({ length: Math.max(1, Math.min(30, DAY)) }, (_, i) => {
       const d = DAY - Math.max(1, Math.min(30, DAY)) + 1 + i, past = games[d];
