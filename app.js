@@ -268,7 +268,7 @@
   }
 
   document.addEventListener("keydown", e => {
-    if (document.querySelector("dialog[open]") || document.body.classList.contains("home") || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.querySelector("dialog[open]") || document.body.classList.contains("home") || document.body.classList.contains("stats-view") || e.ctrlKey || e.metaKey || e.altKey) return;
     let k = { Enter: "ENTER", Backspace: "DEL", ArrowLeft: "LEFT", ArrowRight: "RIGHT" }[e.key] || null;
     if (!k && e.key.length === 1) {
       const ch = upper(e.key);
@@ -431,14 +431,21 @@
   }
   const duration = s => s < 60 ? `${s} sn` : s < 3600 ? `${s / 60 | 0} dk ${s % 60} sn` : `${s / 3600 | 0} sa ${s % 3600 / 60 | 0} dk`;
 
-  function openStats() {
+  function renderStats() {
     const s = stats(), g = game();
-    $("numbers").replaceChildren(...[[s.played, "Oynanan"], [s.pct, "Kazanma", "%"], [s.streak, "Güncel seri"], [s.best, "En iyi seri"]]
-      .map(([v, label, prefix = ""]) => {
-        const big = el("b", { textContent: prefix + v });
-        countUp(big, v, prefix);
-        return el("div", {}, big, el("span", { textContent: label }));
+    $("numbers").replaceChildren(...[["🎮", s.played, "Oynanan"], ["🔥", s.streak, "Güncel seri"], ["🏅", s.best, "En iyi seri"], ["⭐", s.points, "Toplam puan"]]
+      .map(([icon, v, label], i) => {
+        const big = el("b", { textContent: v });
+        countUp(big, v, "");
+        const card = el("div", {}, el("i", { textContent: icon }), big, el("span", { textContent: label }));
+        card.style.animationDelay = `${i * 90}ms`;
+        return card;
       }));
+    $("ring").style.strokeDasharray = `${s.pct} 100`;
+    $("ring").style.visibility = s.pct ? "" : "hidden";
+    $("ring-value").textContent = "%" + s.pct;
+    countUp($("ring-value"), s.pct, "%");
+    $("ring-label").textContent = `Kazanma oranı · ${s.wins} galibiyet, ${s.losses} mağlubiyet`;
     const max = Math.max(1, ...s.dist);
     $("dist").replaceChildren(...s.dist.map((n, i) => {
       const bar = el("div", { className: "bar" + (g.won && !g.archive && g.guesses.length === i + 1 ? " now" : ""), textContent: n });
@@ -446,18 +453,26 @@
       bar.style.animationDelay = `${i * 60}ms`;
       return el("div", { className: "bar-row" }, el("span", { textContent: i + 1 }), bar);
     }));
-    $("details").replaceChildren(...[["Bugünkü puan", s.todayPoints ? `${s.todayPoints.total} (tahmin ${s.todayPoints.base} + hız ${s.todayPoints.speed} + seri ${s.todayPoints.streak})` : "–"],
-      ["Toplam puan", s.points], ["Bu haftaki puan", s.week], ["Oyun başına puan", s.averagePoints],
-      ["Kazanılan / kaybedilen", `${s.wins} / ${s.losses}`], ["Arşivden oynanan", s.archive], ["Ortalama tahmin", s.average], ["Ortalama süre", s.avgTime],
-      ["En hızlı çözüm", s.bestTime], ["En sık açılış kelimen", s.opener],
-      ["Aynı yere tekrar yazılan sarı harf", s.waste.present], ["Aynı yere tekrar yazılan kırmızı harf", s.waste.absent],
-      ["Başka yerde tekrar kullanılan kırmızı harf", s.waste.moved],
-      ["Bu oyunda (sarı / kırmızı / başka yerde)", g.finished ? Object.values(repeats(g.guesses, answer)).join(" / ") : "–"], ["Bu oyunun süresi", g.finished && Number.isFinite(g.seconds) ? duration(g.seconds) : "–"]]
-      .flatMap(([label, v]) => [el("dt", { textContent: label }), el("dd", { textContent: v })]));
+    $("details").replaceChildren(...[
+      ["✨", "Bugünkü puan", s.todayPoints ? s.todayPoints.total : "–", s.todayPoints && `tahmin ${s.todayPoints.base} + hız ${s.todayPoints.speed} + seri ${s.todayPoints.streak}`],
+      ["📅", "Bu haftaki puan", s.week], ["📈", "Oyun başına puan", s.averagePoints], ["🎯", "Ortalama tahmin", s.average],
+      ["⏱️", "Ortalama süre", s.avgTime], ["⚡", "En hızlı çözüm", s.bestTime],
+      ["🕒", "Bu oyunun süresi", g.finished && Number.isFinite(g.seconds) ? duration(g.seconds) : "–"],
+      ["🔤", "En sık açılış kelimen", s.opener], ["🗓️", "Arşivden oynanan", s.archive],
+      ["🟨", "Aynı yere tekrar yazılan sarı harf", s.waste.present], ["🟥", "Aynı yere tekrar yazılan kırmızı harf", s.waste.absent],
+      ["🔁", "Başka yerde tekrar kullanılan kırmızı harf", s.waste.moved],
+      ["🧩", "Bu oyunda (sarı / kırmızı / başka yerde)", g.finished ? Object.values(repeats(g.guesses, answer)).join(" / ") : "–"]
+    ].map(([icon, label, value, note], i) => {
+      const card = el("div", { className: "fact" }, el("i", { textContent: icon }), el("b", { textContent: value }), el("span", { textContent: label }));
+      if (note) card.append(el("small", { textContent: note }));
+      card.style.animationDelay = `${250 + i * 50}ms`;
+      return card;
+    }));
     $("history").replaceChildren(...Array.from({ length: Math.max(1, Math.min(30, DAY)) }, (_, i) => {
       const d = DAY - Math.max(1, Math.min(30, DAY)) + 1 + i, past = games[d];
       const onTime = past?.finished && !past.archive;
       const cell = el("span", { textContent: onTime ? (past.won ? past.guesses.length : "✕") : "" });
+      cell.style.animationDelay = `${400 + i * 20}ms`;
       if (onTime) cell.className = past.won ? "correct" : "absent";
       cell.title = `#${d}`;
       return cell;
@@ -471,8 +486,24 @@
     $("signin-promo").replaceChildren();
     if (db && !user) $("signin-promo").append(
       el("p", { className: "muted", textContent: "İlerlemeni kaydetmek ve sıralamaya girmek için giriş yap." }), googleButton());
-    show("stats");
   }
+
+  // İstatistik ayrı bir sayfa; telefonun geri tuşu da çalışır
+  function openStats() {
+    if (busy) return;
+    moved = true;
+    document.querySelectorAll("dialog[open]").forEach(d => d.close());
+    renderStats();
+    if (!document.body.classList.contains("stats-view")) history.pushState({ stats: true }, "");
+    document.body.classList.add("stats-view");
+    $("stats").scrollTop = 0;
+  }
+  function leaveStats() {
+    if (!document.body.classList.contains("stats-view")) return;
+    document.body.classList.remove("stats-view");
+    if (history.state?.stats) history.back();
+  }
+  addEventListener("popstate", e => document.body.classList.toggle("stats-view", !!e.state?.stats));
 
   async function share() {
     const g = game(), symbols = document.documentElement.classList.contains("symbols");
@@ -534,6 +565,7 @@
     moved = true;
     document.querySelectorAll("dialog[open]").forEach(x => x.close());
     showDay(d);
+    leaveStats();
     document.body.classList.remove("home");
   }
 
@@ -542,6 +574,7 @@
     document.querySelectorAll("dialog[open]").forEach(x => x.close());
     showDay(DAY);
     renderHome();
+    leaveStats();
     document.body.classList.add("home");
   }
 
@@ -593,10 +626,12 @@
   $("home-archive").addEventListener("click", openArchive);
   $("home-stats").addEventListener("click", () => openStats());
   $("back-archive").addEventListener("click", openArchive);
+  $("stats-back").addEventListener("click", leaveStats);
 
   // Bulut verisi geldikten sonra ekranı tazele
   function refresh() {
     render();
+    if (document.body.classList.contains("stats-view")) renderStats();
     if (document.body.classList.contains("home")) renderHome();
     else if (!moved && day === DAY && game().finished) goHome();
     if ($("archive").open) renderCalendar();
@@ -630,7 +665,7 @@
       callback: async ({ credential }) => {
         const { error } = await db.auth.signInWithIdToken({ provider: "google", token: credential, nonce: raw });
         if (error) { console.error(error); toast("Giriş yapılamadı. Lütfen tekrar dene.", 3000); }
-        else document.querySelectorAll("#settings[open], #stats[open]").forEach(d => d.close());
+        else document.querySelectorAll("#settings[open]").forEach(d => d.close());
       }
     });
     gsiNonce = raw;
@@ -819,6 +854,7 @@
   document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => loadBoard(b.dataset.kind)));
 
   // ---------- Başlat ----------
+  history.replaceState(null, "");
   showDay(DAY);
   lines.forEach((line, r) => [...line.children].forEach((tile, c) => tile.style.setProperty("--d", `${(r + c) * 45}ms`)));
   $("grid").classList.add("intro");

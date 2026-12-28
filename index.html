@@ -14,8 +14,8 @@
   <meta property="og:image:height" content="270">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://harfle.tr/">
-  <link rel="icon" href="icon.png">
-  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="icon" href="favicon.png">
+  <link rel="apple-touch-icon" href="favicon.png">
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -33,8 +33,8 @@
   </header>
   <p class="sub"><span id="daylabel">Günlük kelime oyunu</span><button id="account" class="link" hidden></button></p>
 
+  <div id="toast" role="status" aria-live="polite"></div>
   <main>
-    <div id="toast" role="status" aria-live="polite"></div>
     <div id="grid" aria-label="Tahminler"></div>
   </main>
   <div id="keyboard" aria-label="Türkçe klavye"></div>
@@ -44,6 +44,42 @@
     <button type="button" class="primary" id="home-today"></button>
     <button type="button" class="google" id="home-archive">🗓 Arşiv</button>
     <button type="button" class="google" id="home-stats">📊 İstatistikler</button>
+  </section>
+  <section id="stats" aria-labelledby="stats-title">
+    <div class="page">
+      <div class="page-head">
+        <button type="button" class="back" id="stats-back">‹ Geri</button>
+        <h2 id="stats-title">İstatistikler</h2>
+      </div>
+      <div class="hero">
+        <p id="result" hidden></p>
+        <div id="after" hidden>
+          <div class="next">Yeni kelimeye <b id="countdown">--:--:--</b></div>
+          <button type="button" class="google" id="back-archive" hidden>🗓 Arşive dön</button>
+        </div>
+        <div id="signin-promo"></div>
+        <button type="button" class="primary" id="share" hidden>Sonucu paylaş</button>
+      </div>
+      <div class="numbers" id="numbers"></div>
+      <div class="card ring-card">
+        <svg viewBox="0 0 42 42" aria-hidden="true">
+          <circle class="track" cx="21" cy="21" r="15.9155"/>
+          <circle id="ring" cx="21" cy="21" r="15.9155"/>
+        </svg>
+        <div><b id="ring-value"></b><span id="ring-label"></span></div>
+      </div>
+      <div class="card">
+        <h3>Tahmin dağılımı</h3>
+        <div id="dist"></div>
+      </div>
+      <h3>Ayrıntılar</h3>
+      <div id="details"></div>
+      <div class="card">
+        <h3>Son 30 gün</h3>
+        <div id="history"></div>
+        <p class="muted">Yeşil: bildin (sayı = tahmin) · Kırmızı: bilemedin · Boş: oynamadın</p>
+      </div>
+    </div>
   </section>
   <canvas id="confetti" aria-hidden="true"></canvas>
 
@@ -74,25 +110,6 @@
     <div id="account-area"></div>
   </dialog>
 
-  <dialog id="stats">
-    <form method="dialog"><button class="close" aria-label="Kapat">✕</button></form>
-    <h2 id="stats-title">İstatistikler</h2>
-    <p id="result" hidden></p>
-    <div class="numbers" id="numbers"></div>
-    <h3>Tahmin dağılımı</h3>
-    <div id="dist"></div>
-    <div id="after" hidden>
-      <div class="next">Yeni kelimeye <b id="countdown">--:--:--</b></div>
-      <button type="button" class="google" id="back-archive" hidden>🗓 Arşive dön</button>
-    </div>
-    <div id="signin-promo"></div>
-    <button class="primary" id="share" hidden>Sonucu paylaş</button>
-    <h3>Ayrıntılar</h3>
-    <dl id="details"></dl>
-    <h3>Son 30 gün</h3>
-    <div id="history"></div>
-    <p class="muted">Yeşil: bildin (sayı = tahmin) · Kırmızı: bilemedin · Boş: oynamadın</p>
-  </dialog>
 
   <dialog id="board-dialog">
     <form method="dialog"><button class="close" aria-label="Kapat">✕</button></form>
