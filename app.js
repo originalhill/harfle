@@ -555,8 +555,11 @@
 
   function renderHome() {
     const g = games[DAY];
-    $("home-title").textContent = !g?.finished ? "Bugünün bulmacası seni bekliyor"
-      : g.won ? `Bugünün kelimesini ${g.guesses.length} tahminde bildin! 🎉` : "Bugünlük bu kadar. Yarın yine dene!";
+    const hour = new Date().getHours();
+    const hello = hour >= 5 && hour < 12 ? "Günaydın" : hour >= 12 && hour < 18 ? "İyi günler" : hour >= 18 && hour < 22 ? "İyi akşamlar" : "İyi geceler";
+    $("home-hello").textContent = `${hello}${user && nickname ? `, ${nickname}` : ""}!`;
+    $("home-title").textContent = !g?.finished ? "Bugünün bulmacası seni bekliyor."
+      : g.won ? `Bugünün kelimesini ${g.guesses.length} tahminde bildin. 🎉` : "Bugünün kelimesini bulamadın. Yarın yine dene!";
     $("home-today").textContent = g?.finished ? "Bugünün bulmacasını gör" : "Bugünün bulmacasını çöz";
   }
 
@@ -627,6 +630,7 @@
   $("home-stats").addEventListener("click", () => openStats());
   $("back-archive").addEventListener("click", openArchive);
   $("stats-back").addEventListener("click", leaveStats);
+  $("to-puzzle").addEventListener("click", () => openDay(day));
 
   // Bulut verisi geldikten sonra ekranı tazele
   function refresh() {
@@ -692,6 +696,7 @@
 
   function renderAccount() {
     const area = $("account-area"), top = $("account");
+    renderHome();                               // selamlamadaki takma ad
     area.replaceChildren();
     top.hidden = !db;
     if (!db) return;

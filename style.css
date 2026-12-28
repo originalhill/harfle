@@ -203,6 +203,11 @@ body.stats-view #stats { display: block; flex: 1; width: 100%; min-height: 0; ov
 @keyframes wiggle { 0%, 80%, 100% { transform: rotate(0); } 86% { transform: rotate(-14deg) scale(1.15); } 93% { transform: rotate(12deg); } }
 @keyframes draw { from { stroke-dasharray: 0 100; } }
 @keyframes hue { to { background-position: 0 0, 300% 0; } }
+/* Renkli düğmeler ve selamlama */
+.primary.tint { background: linear-gradient(135deg, var(--a), var(--b)); }
+.tint.blue { --a: #3467d6; --b: #6b4fd0; }
+.tint.orange { --a: #d9480f; --b: #d98207; }
+#home-hello { font-size: 18px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* Seçili kutu ve Türkçede olmayan tuşlar */
