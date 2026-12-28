@@ -6,7 +6,7 @@
   const VALID = new Set([...window.HARFLE_VALID, ...window.HARFLE_VALID6]);
   const ROWS = [["Q","W","E","R","T","Y","U","I","O","P","Ğ","Ü"], ["A","S","D","F","G","H","J","K","L","Ş","İ"], ["Z","X","C","V","B","N","M","Ö","Ç","DEL"]];
   const LETTERS = "ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ";
-  const UNUSED = "QWX";                        // Türk alfabesinde yok: gri ve pasif
+  const UNUSED = "QWX";                        // Türk alfabesinde yok: basılınca uyarı verir
   const RANK = { absent: 1, present: 2, correct: 3 };
   const NAMES = { correct: "doğru yerde", present: "yanlış yerde", absent: "yok" };
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -120,7 +120,6 @@
       const label = k === "DEL" ? "⌫" : k;
       const b = el("button", { type: "button", className: "key" + (k.length > 1 ? " wide" : ""), textContent: label });
       b.setAttribute("aria-label", k === "DEL" ? "Sil" : label);
-      if (UNUSED.includes(k)) b.disabled = true;
       b.addEventListener("click", () => { b.blur(); press(k); });
       b.addEventListener("pointerdown", e => {
         if (reduceMotion) return;
@@ -136,7 +135,7 @@
   });
 
   // Klavyenin üstündeki geniş "Tahmin et" düğmesi
-  keys.ENTER = el("button", { type: "button", id: "guess-btn", textContent: "TAHMİN ET" });
+  keys.ENTER = el("button", { type: "button", id: "guess-btn", textContent: "HARFLE" });
   keys.ENTER.addEventListener("click", () => { keys.ENTER.blur(); press("ENTER"); });
   $("keyboard").prepend(keys.ENTER);
 
@@ -281,7 +280,7 @@
       current[cursor] = "";
       SOUNDS.del();
     } else {
-      if (UNUSED.includes(k)) return;
+      if (UNUSED.includes(k)) { SOUNDS.error(); return toast(`Türkçede ${k} harfi olan kelime yok`); }
       current[cursor] = k;
       letterSound(k);
       // Süre ilk harfle başlar
@@ -296,7 +295,7 @@
     let k = { Enter: "ENTER", Backspace: "DEL", ArrowLeft: "LEFT", ArrowRight: "RIGHT" }[e.key] || null;
     if (!k && e.key.length === 1) {
       const ch = upper(e.key);
-      if (LETTERS.includes(ch)) k = ch;
+      if (LETTERS.includes(ch) || UNUSED.includes(ch)) k = ch;
     }
     if (!k) return;
     e.preventDefault();
@@ -927,7 +926,7 @@
     })));
     if (kind === "week") box.append(el("p", { className: "muted", textContent: "Hafta pazartesi 00.00'da (İstanbul saati) sıfırlanır." }));
     if (kind !== "streak") box.append(el("p", { className: "muted", textContent: "Puan: tahmin (6–1) + hız bonusu (en fazla 2) + seri bonusu (en fazla 2)." }));
-    box.append(el("p", { className: "muted", textContent: user ? "Misafirken oynanan oyunlar sıralamaya sayılmaz." : "Sıralamaya girmek için giriş yap." }));
+    box.append(el("p", { className: "muted", textContent: user ? "Kayıt olmadan oynanan oyunlar sıralamaya dahil edilmez." : "Sıralamaya girmek için giriş yap." }));
   }
   document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => loadBoard(b.dataset.kind)));
 

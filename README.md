@@ -7,7 +7,7 @@ Günün kelimesini **6 tahminde** bulmaya çalışın. Kelime bir gün 5, bir g�
 ## Nasıl oynanır
 
 1. Günün uzunluğunda (5 veya 6 harfli) geçerli bir Türkçe kelime yazın.
-2. Tahmininizi göndermek için **TAHMİN ET** düğmesine veya klavyenizdeki Enter tuşuna basın.
+2. Tahmininizi göndermek için **HARFLE** düğmesine veya klavyenizdeki Enter tuşuna basın.
 3. Kutuların renkleri tahmininiz için ipuçları verir:
    - **Yeşil:** Harf kelimenin içinde ve doğru yerde.
    - **Sarı:** Harf kelimenin içinde ama yanlış yerde.

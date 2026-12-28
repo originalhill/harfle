@@ -231,6 +231,19 @@ body.doc { display: block; height: auto; min-height: 100dvh; overflow: auto; }
 .doc p, .doc ul { margin-bottom: 10px; }
 .doc ul { padding-left: 20px; }
 .doc a { color: inherit; }
+/* Kutular, başlık ile klavye arasında kalan alanı doldurur */
+@supports (height: 1cqh) {
+  main { container-type: size; }
+  #grid { --tile: min(62px, (100cqw - 44px) / 5, (100cqh - 38px) / 6); }
+  html.six #grid { --tile: min(60px, (100cqw - 50px) / 6, (100cqh - 38px) / 6); }
+}
+/* Kısa ekranlar (ör. alt gezinme tuşlu telefonlar): klavye dışındaki boşlukları kıs */
+@media (max-height: 700px) {
+  header { padding: 5px 6px 3px; }
+  .sub { padding-top: 3px; }
+  #guess-btn { height: 40px; }
+  footer { padding-top: 4px; padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* Seçili kutu ve Türkçede olmayan tuşlar */
