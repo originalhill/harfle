@@ -9,8 +9,8 @@ window.HARFLE_CONFIG = {
   GOOGLE_CLIENT_ID: "814959235369-gfuh7mhjoql1gve83iov4sq2vae92mmj.apps.googleusercontent.com",
 
   // Gizlilik sayfasında görünür. Herkese açık olacağını unutmayın.
-  CONTROLLER_NAME: "",   // veri sorumlusu: adınız soyadınız
-  CONTACT_EMAIL: "",     // iletişim e-postası
+  CONTROLLER_NAME: "Harfle Yönetim Ekibi",   // veri sorumlusu: adınız soyadınız
+  CONTACT_EMAIL: "info@harfle.tr",     // iletişim e-postası
 
   // 1 numaralı bulmacanın tarihi (İstanbul saati).
   // supabase.sql içindeki tarihle AYNI olmalı.
