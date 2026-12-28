@@ -24,7 +24,11 @@
   const dateFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" });
   const todayNumber = () => Math.round((Date.parse(dateFmt.format(new Date())) - Date.parse(CFG.START_DATE)) / 864e5) + 1;
   const DAY = todayNumber();
-  const ANSWER = ANSWERS[(((DAY - 1) % ANSWERS.length) + ANSWERS.length) % ANSWERS.length];
+  const answerFor = d => ANSWERS[(((d - 1) % ANSWERS.length) + ANSWERS.length) % ANSWERS.length];
+  const dateOf = (d, options = { day: "2-digit", month: "2-digit", year: "numeric" }) =>
+    new Date(Date.parse(CFG.START_DATE) + (d - 1) * 864e5).toLocaleDateString("tr-TR", { timeZone: "UTC", ...options });
+  let day = DAY, answer = answerFor(DAY);       // ekrandaki bulmaca (arşivde geçmiş bir gün)
+  let moved = false;                            // oyuncu sayfada bir şey yaptı mı
 
   // ---------- Yerel kayıt ----------
   const read = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k)) ?? fallback; } catch { return fallback; } };
@@ -36,7 +40,7 @@
   let current, cursor, busy = false;           // current: satırdaki 5 kutu, cursor: seçili kutu
   const resetRow = () => { current = Array(5).fill(""); cursor = 0; };
   resetRow();
-  const game = () => games[DAY] || { guesses: [], won: false, finished: false };
+  const game = () => games[day] || { guesses: [], won: false, finished: false };
   const save = () => write(storeKey(), games);
 
   // ---------- Ses (dosya yok, tarayıcıda üretilir) ----------
@@ -127,7 +131,7 @@
     const { guesses } = game();
     lines.forEach((line, r) => {
       const word = guesses[r] ? upper(guesses[r]) : "";
-      const marks = guesses[r] ? score(guesses[r], ANSWER) : null;
+      const marks = guesses[r] ? score(guesses[r], answer) : null;
       line.classList.toggle("done", !!marks);
       [...line.children].forEach((tile, i) => {
         tile.textContent = word[i] || "";
@@ -225,6 +229,7 @@
   // ---------- Girdi ----------
   function press(k) {
     if (busy || game().finished) return;
+    moved = true;
     if (todayNumber() !== DAY) return location.reload();
     if (k === "ENTER") return submit();
     if (k === "LEFT") cursor = Math.max(0, cursor - 1);
@@ -238,14 +243,14 @@
       current[cursor] = k;
       letterSound(k);
       // Süre ilk harfle başlar
-      if (!game().guesses.length && !read("harfle:start:" + DAY, 0)) write("harfle:start:" + DAY, Date.now());
+      if (!game().guesses.length && !read("harfle:start:" + day, 0)) write("harfle:start:" + day, Date.now());
       cursor = Math.min(4, cursor + 1);
     }
     renderInput();
   }
 
   document.addEventListener("keydown", e => {
-    if (document.querySelector("dialog[open]") || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.querySelector("dialog[open]") || document.body.classList.contains("home") || e.ctrlKey || e.metaKey || e.altKey) return;
     let k = { Enter: "ENTER", Backspace: "DEL", ArrowLeft: "LEFT", ArrowRight: "RIGHT" }[e.key] || null;
     if (!k && e.key.length === 1) {
       const ch = upper(e.key);
@@ -266,18 +271,18 @@
     busy = true;
     const before = game();
     const guesses = [...before.guesses, word];
-    const won = word === ANSWER;
+    const won = word === answer;
     const finished = won || guesses.length === 6;
-    const start = read("harfle:start:" + DAY, 0);
+    const start = read("harfle:start:" + day, 0);
     const seconds = finished && start ? Math.min(86400, Math.round((Date.now() - start) / 1000)) : null;
-    games[DAY] = { guesses, won, finished, seconds };
+    games[day] = { guesses, won, finished, seconds, ...(day < DAY && { archive: true }) };
     resetRow();
     save();
-    push(DAY);
+    push(day);
     lines.forEach(l => l.classList.remove("active"));
 
     const row = guesses.length - 1;
-    const marks = score(word, ANSWER);
+    const marks = score(word, answer);
     const tiles = [...lines[row].children];
     for (let i = 0; i < 5; i++) {
       tiles[i].classList.add("flip");
@@ -301,7 +306,7 @@
         for (const tile of tiles) { tile.classList.remove("lit"); tile.classList.add("win"); await sleep(90); }
         confetti();
         SOUNDS.win();
-      } else { toast(`Doğru kelime: ${upper(ANSWER)}`, 4000); SOUNDS.lose(); }
+      } else { toast(`Doğru kelime: ${upper(answer)}`, 4000); SOUNDS.lose(); }
       await sleep(1600);
       busy = false;
       openStats();
@@ -365,7 +370,11 @@
 
   // ---------- İstatistik ----------
   function stats() {
-    const done = Object.entries(games).filter(([, g]) => g.finished).map(([d, g]) => [+d, g]).sort((a, b) => a[0] - b[0]);
+    const all = Object.entries(games).filter(([, g]) => g.finished).map(([d, g]) => [+d, g]).sort((a, b) => a[0] - b[0]);
+    const done = all.filter(([, g]) => !g.archive);          // seri ve puan yalnızca gününde oynananlardan
+    const old = all.filter(([, g]) => g.archive);
+    const weekStart = DAY - (new Date(dateFmt.format(new Date())).getUTCDay() + 6) % 7;
+    let week = 0;
     const dist = [0, 0, 0, 0, 0, 0];
     let wins = 0, run = 0, best = 0, prev = null, total = 0, todayPoints = null;
     for (const [d, g] of done) {
@@ -376,6 +385,7 @@
         const p = points(g, run);
         total += p.total;
         if (d === DAY) todayPoints = p;
+        if (d >= weekStart) week += p.total;
       } else { run = 0; prev = null; }
     }
     const streak = prev !== null && prev >= DAY - 1 ? run : 0;
@@ -388,7 +398,9 @@
     return {
       played: done.length, pct: done.length ? Math.round(wins * 100 / done.length) : 0, streak, best, dist,
       average: solved.length ? (sum(solved.map(g => g.guesses.length)) / solved.length).toLocaleString("tr-TR", { maximumFractionDigits: 2 }) : "–",
-      points: total, todayPoints,
+      points: total, todayPoints, week, wins, losses: done.length - wins,
+      averagePoints: done.length ? (total / done.length).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) : "–",
+      archive: old.length ? `${old.length} (${old.filter(([, g]) => g.won).length} bilindi)` : "–",
       avgTime: times.length ? duration(Math.round(sum(times) / times.length)) : "–",
       bestTime: times.length ? duration(Math.min(...times)) : "–",
       opener: opener ? `${upper(opener[0])} (${opener[1]} kez)` : "–"
@@ -406,27 +418,30 @@
       }));
     const max = Math.max(1, ...s.dist);
     $("dist").replaceChildren(...s.dist.map((n, i) => {
-      const bar = el("div", { className: "bar" + (g.won && g.guesses.length === i + 1 ? " now" : ""), textContent: n });
+      const bar = el("div", { className: "bar" + (g.won && !g.archive && g.guesses.length === i + 1 ? " now" : ""), textContent: n });
       bar.style.width = `${Math.max(8, n * 90 / max)}%`;
       bar.style.animationDelay = `${i * 60}ms`;
       return el("div", { className: "bar-row" }, el("span", { textContent: i + 1 }), bar);
     }));
     $("details").replaceChildren(...[["Bugünkü puan", s.todayPoints ? `${s.todayPoints.total} (tahmin ${s.todayPoints.base} + hız ${s.todayPoints.speed} + seri ${s.todayPoints.streak})` : "–"],
-      ["Toplam puan", s.points], ["Ortalama tahmin", s.average], ["Ortalama süre", s.avgTime],
+      ["Toplam puan", s.points], ["Bu haftaki puan", s.week], ["Oyun başına puan", s.averagePoints],
+      ["Kazanılan / kaybedilen", `${s.wins} / ${s.losses}`], ["Arşivden oynanan", s.archive], ["Ortalama tahmin", s.average], ["Ortalama süre", s.avgTime],
       ["En hızlı çözüm", s.bestTime], ["En sık açılış kelimen", s.opener], ["Bu oyunun süresi", g.finished && Number.isFinite(g.seconds) ? duration(g.seconds) : "–"]]
       .flatMap(([label, v]) => [el("dt", { textContent: label }), el("dd", { textContent: v })]));
     $("history").replaceChildren(...Array.from({ length: Math.max(1, Math.min(30, DAY)) }, (_, i) => {
       const d = DAY - Math.max(1, Math.min(30, DAY)) + 1 + i, past = games[d];
-      const cell = el("span", { textContent: past?.finished ? (past.won ? past.guesses.length : "✕") : "" });
-      if (past?.finished) cell.className = past.won ? "correct" : "absent";
+      const onTime = past?.finished && !past.archive;
+      const cell = el("span", { textContent: onTime ? (past.won ? past.guesses.length : "✕") : "" });
+      if (onTime) cell.className = past.won ? "correct" : "absent";
       cell.title = `#${d}`;
       return cell;
     }));
     $("after").hidden = $("share").hidden = !g.finished;
     $("result").hidden = !g.finished;
-    const answerButton = el("button", { type: "button", className: "link", textContent: upper(ANSWER), title: "Anlamını gör" });
-    answerButton.onclick = () => showMeaning(ANSWER);
-    $("result").replaceChildren(...(g.finished ? ["Günün kelimesi: ", answerButton] : []));
+    const answerButton = el("button", { type: "button", className: "link", textContent: upper(answer), title: "Anlamını gör" });
+    answerButton.onclick = () => showMeaning(answer);
+    $("result").replaceChildren(...(g.finished ? [day === DAY ? "Günün kelimesi: " : `#${day} kelimesi: `, answerButton] : []));
+    $("back-archive").hidden = day === DAY;
     $("signin-promo").replaceChildren();
     if (db && !user) $("signin-promo").append(
       el("p", { className: "muted", textContent: "İlerlemeni kaydetmek ve sıralamaya girmek için giriş yap." }), googleButton());
@@ -436,11 +451,10 @@
   async function share() {
     const g = game(), symbols = document.documentElement.classList.contains("symbols");
     const map = symbols ? { correct: "🟦", present: "🟧", absent: "⬛" } : { correct: "🟩", present: "🟨", absent: "🟥" };
-    // Bulmacanın tarihi, örn. 27.12.2026
-    const date = new Date(Date.parse(CFG.START_DATE) + (DAY - 1) * 864e5).toLocaleDateString("tr-TR", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" });
-    const text = `Harfle #${DAY} ${date} ${g.won ? g.guesses.length : "X"}/6\n\n` +
-      g.guesses.map(w => score(w, ANSWER).map(m => map[m]).join("")).join("\n") +
-      `\n\n${g.won ? `Bugünün kelimesini ${g.guesses.length} tahminde bildim 😊👇` : "Bugünün kelimesini bulamadım"}` +
+    const subject = day === DAY ? "Bugünün kelimesini" : "Arşivdeki kelimeyi";
+    const text = `Harfle #${day} ${dateOf(day)} ${g.won ? g.guesses.length : "X"}/6\n\n` +
+      g.guesses.map(w => score(w, answer).map(m => map[m]).join("")).join("\n") +
+      `\n\n${g.won ? `${subject} ${g.guesses.length} tahminde bildim 😊👇` : `${subject} bulamadım`}` +
       `\n${location.origin}${location.pathname}`;
     try {
       if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ text });
@@ -450,13 +464,15 @@
     }
   }
 
-  setInterval(() => {
+  function tick() {
     const now = new Date(), ist = new Date(now.getTime() + 3 * 36e5);   // Türkiye: sabit UTC+3
     let left = 86400 - (ist.getUTCHours() * 3600 + ist.getUTCMinutes() * 60 + ist.getUTCSeconds());
     const pad = n => String(n).padStart(2, "0");
-    $("countdown").textContent = `${pad(left / 3600 | 0)}:${pad(left % 3600 / 60 | 0)}:${pad(left % 60)}`;
+    $("countdown").textContent = $("home-countdown").textContent = `${pad(left / 3600 | 0)}:${pad(left % 3600 / 60 | 0)}:${pad(left % 60)}`;
     if (todayNumber() !== DAY && !busy) location.reload();
-  }, 1000);
+  }
+  setInterval(tick, 1000);
+  tick();
 
   // ---------- Pencereler ----------
   function show(id) {
@@ -472,6 +488,93 @@
   }));
   document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d && d.id !== "nick") d.close(); }));
   $("share").addEventListener("click", share);
+
+  // ---------- Ana sayfa ve arşiv ----------
+  function showDay(d) {
+    day = d; answer = answerFor(d);
+    resetRow(); render();
+    $("daylabel").textContent = d === DAY ? `Günlük kelime oyunu · #${DAY}` : `Arşiv · ${dateOf(d)} · #${d}`;
+  }
+
+  function renderHome() {
+    const g = games[DAY];
+    $("home-title").textContent = !g?.finished ? "Bugünün bulmacası seni bekliyor"
+      : g.won ? `Bugünün kelimesini ${g.guesses.length} tahminde bildin! 🎉` : "Bugünlük bu kadar. Yarın yine dene!";
+    $("home-today").textContent = g?.finished ? "Bugünün bulmacasını gör" : "Bugünün bulmacasını çöz";
+  }
+
+  function openDay(d) {
+    if (busy) return;
+    moved = true;
+    document.querySelectorAll("dialog[open]").forEach(x => x.close());
+    showDay(d);
+    document.body.classList.remove("home");
+  }
+
+  function goHome() {
+    if (busy) return;
+    document.querySelectorAll("dialog[open]").forEach(x => x.close());
+    showDay(DAY);
+    renderHome();
+    document.body.classList.add("home");
+  }
+
+  let month;                                    // arşivde gösterilen ay (ayın ilk günü, UTC)
+  const monthOf = d => { const t = new Date(Date.parse(CFG.START_DATE) + (d - 1) * 864e5); return Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), 1); };
+
+  function renderCalendar() {
+    const first = new Date(month), y = first.getUTCFullYear(), m = first.getUTCMonth();
+    $("month-name").textContent = first.toLocaleDateString("tr-TR", { timeZone: "UTC", month: "long", year: "numeric" });
+    $("prev-month").disabled = month <= monthOf(1);
+    $("next-month").disabled = month >= monthOf(DAY);
+    const cells = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].map(n => el("b", { textContent: n }));
+    for (let i = 0; i < (first.getUTCDay() + 6) % 7; i++) cells.push(el("span"));
+    const count = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    for (let date = 1; date <= count; date++) {
+      const d = Math.round((Date.UTC(y, m, date) - Date.parse(CFG.START_DATE)) / 864e5) + 1;
+      const g = games[d], open = d >= 1 && d <= DAY;
+      const cell = el("button", { type: "button", disabled: !open }, el("span", { textContent: date }));
+      let status = "";
+      if (open) {
+        status = "oynanmadı";
+        if (g?.finished) {
+          cell.classList.add(g.won ? "correct" : "absent");
+          if (g.archive) cell.classList.add("late");
+          cell.append(el("small", { textContent: g.won ? `${g.guesses.length}/6` : "✕" }));
+          status = g.won ? `${g.guesses.length} tahminde bilindi` : "bilinemedi";
+        } else if (g?.guesses.length) { cell.classList.add("present"); cell.append(el("small", { textContent: "…" })); status = "yarım kaldı"; }
+        else cell.classList.add("playable");
+        if (d === DAY) cell.classList.add("today");
+        cell.setAttribute("aria-label", `${dateOf(d)}, ${status}`);
+        cell.onclick = () => openDay(d);
+      }
+      cells.push(cell);
+    }
+    $("calendar").replaceChildren(...cells);
+  }
+
+  function openArchive() {
+    month = monthOf(day);
+    renderCalendar();
+    show("archive");
+  }
+
+  const shiftMonth = n => { const t = new Date(month); month = Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + n, 1); renderCalendar(); };
+  $("prev-month").addEventListener("click", () => shiftMonth(-1));
+  $("next-month").addEventListener("click", () => shiftMonth(1));
+  $("home-btn").addEventListener("click", () => { $("home-btn").blur(); moved = true; goHome(); });
+  $("home-today").addEventListener("click", () => openDay(DAY));
+  $("home-archive").addEventListener("click", openArchive);
+  $("home-stats").addEventListener("click", () => openStats());
+  $("back-archive").addEventListener("click", openArchive);
+
+  // Bulut verisi geldikten sonra ekranı tazele
+  function refresh() {
+    render();
+    if (document.body.classList.contains("home")) renderHome();
+    else if (!moved && day === DAY && game().finished) goHome();
+    if ($("archive").open) renderCalendar();
+  }
 
   // ---------- Ayarlar ----------
   for (const name of ["sound", "dark", "symbols"]) {
@@ -560,7 +663,7 @@
     toast("Takma adın kaydedildi");
   });
 
-  const fromRow = r => ({ guesses: r.guesses, won: r.won, finished: r.finished, seconds: r.seconds });
+  const fromRow = r => ({ guesses: r.guesses, won: r.won, finished: r.finished, seconds: r.seconds, ...(r.archive && { archive: true }) });
 
   // Bir günün oyununu buluta yazar. Başka cihazda farklı ilerlediyse buluttakini esas alır.
   let queue = Promise.resolve();
@@ -570,16 +673,16 @@
     queue = queue.then(async () => {
       const g = games[day];
       if (!g || user?.id !== uid) return;
-      const row = { user_id: uid, day, guesses: g.guesses, won: g.won, finished: g.finished };
+      const row = { user_id: uid, day, guesses: g.guesses, won: g.won, finished: g.finished, ...(g.archive && { archive: true }) };
       const send = data => db.from("games").upsert(data, { onConflict: "user_id,day" });
       let { error } = await send({ ...row, seconds: g.seconds ?? null });
-      if (error?.code === "PGRST204") ({ error } = await send(row));   // supabase.sql henüz güncellenmemiş
+      if (error?.code === "PGRST204" && !g.archive) ({ error } = await send(row));   // supabase.sql henüz güncellenmemiş
       if (!error) return;
       const { data } = await db.from("games").select("*").eq("day", day).maybeSingle();
       if (user?.id !== uid) return;
       if (data && (data.finished || data.guesses.length >= g.guesses.length)) {
         if (JSON.stringify(data.guesses) === JSON.stringify(g.guesses)) return;
-        games[day] = fromRow(data); save(); resetRow(); if (!busy) render();
+        games[day] = fromRow(data); save(); resetRow(); if (!busy) refresh();
         toast("Oyun diğer cihazındaki haliyle güncellendi", 3000);
       } else toast("Buluta kaydedilemedi, sonra tekrar denenecek", 3000);
     }).catch(() => {});
@@ -601,13 +704,13 @@
     const guest = read("harfle:guest", {});
     games = read(storeKey(), {});
     resetRow();
-    render();
+    refresh();
     try {
       let rows = await fetchRows();
       if (!rows.length) {
         // Yeni hesap: misafirken oynananları aktar
         const past = Object.entries(guest).filter(([d, g]) => +d < DAY && g.finished)
-          .map(([d, g]) => ({ day: +d, guesses: g.guesses, won: g.won, seconds: g.seconds }));
+          .map(([d, g]) => ({ day: +d, guesses: g.guesses, won: g.won, seconds: g.seconds, archive: !!g.archive }));
         if (past.length) {
           const { error } = await db.rpc("import_history", { history: past });
           if (error) throw error;
@@ -621,10 +724,15 @@
         const local = games[r.day];
         if (!local || r.finished || r.guesses.length >= local.guesses.length) games[r.day] = fromRow(r);
       }
-      save(); render();
+      save(); refresh();
       const cloudToday = rows.find(r => r.day === DAY);
       if (games[DAY] && (!cloudToday || cloudToday.guesses.length < games[DAY].guesses.length)) push(DAY);
       if (games[DAY - 1] && !rows.some(r => r.day === DAY - 1 && r.finished)) push(DAY - 1);
+      // Çevrimdışı kalmış arşiv oyunlarını da gönder
+      for (const [d, g] of Object.entries(games)) {
+        const r = rows.find(x => x.day === +d);
+        if (g.archive && (!r || r.guesses.length < g.guesses.length)) push(+d);
+      }
 
       const { data, error } = await db.from("profiles").select("nickname").eq("id", uid).maybeSingle();
       if (error) throw error;
@@ -644,7 +752,7 @@
     if (user) $("signin-promo").replaceChildren();
     renderAccount();
     if (user) sync();
-    else { games = read("harfle:guest", {}); render(); }
+    else { games = read("harfle:guest", {}); refresh(); }
   }
 
   function initCloud() {
@@ -655,7 +763,7 @@
     // Supabase çağrıları bu geri çağrının dışında yapılmalı (kilitlenmeyi önler).
     db.auth.onAuthStateChange((_event, session) => setTimeout(() => onSession(session), 0));
   }
-  addEventListener("online", () => user && push(DAY));
+  addEventListener("online", () => { if (user) { push(DAY); if (day !== DAY) push(day); } });
 
   // ---------- Sıralama ----------
   let boardKind = "week";
@@ -685,11 +793,11 @@
   document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => loadBoard(b.dataset.kind)));
 
   // ---------- Başlat ----------
-  $("daylabel").textContent = `Günlük kelime oyunu · #${DAY}`;
-  render();
+  showDay(DAY);
   lines.forEach((line, r) => [...line.children].forEach((tile, c) => tile.style.setProperty("--d", `${(r + c) * 45}ms`)));
   $("grid").classList.add("intro");
   setTimeout(() => $("grid").classList.remove("intro"), 900);
+  if (game().finished) goHome();
   if (!read("harfle:seen", false)) { show("help"); write("harfle:seen", true); }
   window.Harfle = { initCloud, initGoogle };
 })();

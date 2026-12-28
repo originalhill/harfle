@@ -6,7 +6,14 @@
   <title>Harfle – Günlük Kelime Oyunu</title>
   <meta name="description" content="Her gün yeni bir Türkçe kelime. 6 tahminde bulabilir misin?">
   <meta property="og:title" content="Harfle – Günlük Kelime Oyunu">
-  <meta property="og:image" content="paylasim.png">
+  <meta property="og:description" content="Her gün yeni bir Türkçe kelime. 6 tahminde bulabilir misin?">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://harfle.tr/">
+  <meta property="og:image" content="https://harfle.tr/paylasim.png">
+  <meta property="og:image:width" content="824">
+  <meta property="og:image:height" content="270">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://harfle.tr/">
   <link rel="icon" href="icon.png">
   <link rel="apple-touch-icon" href="icon.png">
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
@@ -18,7 +25,7 @@
       <button class="icon" data-open="help" aria-label="Nasıl oynanır?" title="Nasıl oynanır?">?</button>
       <button class="icon" data-open="settings" aria-label="Ayarlar" title="Ayarlar">⚙</button>
     </div>
-    <h1><img src="logo.png" alt="Harfle" width="758" height="116"></h1>
+    <h1><button type="button" id="home-btn" title="Ana sayfa" aria-label="Harfle, ana sayfa"><img src="logo.png" alt="" width="758" height="116"></button></h1>
     <div class="side right">
       <button class="icon" data-open="stats" aria-label="İstatistikler" title="İstatistikler">📊</button>
       <button class="icon" data-open="board-dialog" aria-label="Sıralama" title="Sıralama">🏆</button>
@@ -31,6 +38,13 @@
     <div id="grid" aria-label="Tahminler"></div>
   </main>
   <div id="keyboard" aria-label="Türkçe klavye"></div>
+  <section id="home">
+    <h2 id="home-title"></h2>
+    <p class="countdown">Yeni bulmacaya kalan süre<b id="home-countdown">--:--:--</b></p>
+    <button type="button" class="primary" id="home-today"></button>
+    <button type="button" class="google" id="home-archive">🗓 Arşiv</button>
+    <button type="button" class="google" id="home-stats">📊 İstatistikler</button>
+  </section>
   <canvas id="confetti" aria-hidden="true"></canvas>
 
   <dialog id="help">
@@ -46,6 +60,7 @@
     <p><b>Puan:</b> 1. tahminde 6, 6. tahminde 1 puan.<br>
       <b>Hız bonusu:</b> 1 dakika içinde +2, 3 dakika içinde +1.<br>
       <b>Seri bonusu:</b> üst üste 3. galibiyetten itibaren +1, 7. galibiyetten itibaren +2.</p>
+    <p><b>Arşiv:</b> ana sayfadan geçmiş bulmacaları çözebilirsin (ana sayfa için logoya dokun). Bunlar seriye, puana ve sıralamaya sayılmaz.</p>
     <p>Girdiğin bir kelimenin <b>anlamını</b> görmek için üstüne dokun.</p>
     <p class="muted">I ile İ, O ile Ö gibi harfler birbirinden farklıdır. Şapkalı harfler şapkasız yazılır (kâğıt → KAĞIT). Her gün İstanbul saatiyle 00.00'da yeni kelime gelir.</p>
   </dialog>
@@ -68,6 +83,7 @@
     <div id="dist"></div>
     <div id="after" hidden>
       <div class="next">Yeni kelimeye <b id="countdown">--:--:--</b></div>
+      <button type="button" class="google" id="back-archive" hidden>🗓 Arşive dön</button>
     </div>
     <div id="signin-promo"></div>
     <button class="primary" id="share" hidden>Sonucu paylaş</button>
@@ -87,6 +103,18 @@
       <button role="tab" data-kind="all">Tüm zamanlar</button>
     </div>
     <div id="board"></div>
+  </dialog>
+
+  <dialog id="archive">
+    <form method="dialog"><button class="close" aria-label="Kapat">✕</button></form>
+    <h2>Arşiv</h2>
+    <div class="month">
+      <button type="button" class="icon" id="prev-month" aria-label="Önceki ay">‹</button>
+      <b id="month-name"></b>
+      <button type="button" class="icon" id="next-month" aria-label="Sonraki ay">›</button>
+    </div>
+    <div id="calendar"></div>
+    <p class="muted">Yeşil: bildin · Kırmızı: bilemedin · Sarı: yarım · Kesik çizgi: sonradan çözüldü.<br>Arşiv oyunları seriye, puana ve sıralamaya sayılmaz.</p>
   </dialog>
 
   <dialog id="meaning">

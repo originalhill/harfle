@@ -23,6 +23,9 @@ create table if not exists public.games (
 -- Çözüm süresi (saniye). Eski kurulumlara da eklenir.
 alter table public.games add column if not exists seconds int check (seconds between 0 and 86400);
 
+-- Arşivden (sonradan) oynanan bulmacalar: seriye, puana ve sıralamaya girmez.
+alter table public.games add column if not exists archive boolean not null default false;
+
 -- Bugünün bulmaca numarası (İstanbul saati). Tarih config.js ile aynı olmalı.
 create or replace function public.harfle_today() returns int
 language sql stable set search_path = '' as $$
@@ -41,6 +44,7 @@ begin
   end loop;
   if tg_op = 'UPDATE' then
     if old.finished
+       or (old.archive and not new.archive)
        or cardinality(new.guesses) < cardinality(old.guesses)
        or new.guesses[1:cardinality(old.guesses)] <> old.guesses
        or new.day <> old.day or new.user_id <> old.user_id then
@@ -72,11 +76,14 @@ create policy "kendi oyunlarini gor" on public.games for select to authenticated
 drop policy if exists "bugunun oyununu ekle" on public.games;
 create policy "bugunun oyununu ekle" on public.games for insert to authenticated
   with check (user_id = auth.uid() and not imported
-              and day between public.harfle_today() - 1 and public.harfle_today());
+              and ((not archive and day between public.harfle_today() - 1 and public.harfle_today())
+                or (archive and day < public.harfle_today())));
 drop policy if exists "bugunun oyununu guncelle" on public.games;
 create policy "bugunun oyununu guncelle" on public.games for update to authenticated
-  using (user_id = auth.uid() and day between public.harfle_today() - 1 and public.harfle_today())
-  with check (user_id = auth.uid() and not imported);
+  using (user_id = auth.uid() and day <= public.harfle_today())
+  with check (user_id = auth.uid() and not imported
+              and ((not archive and day between public.harfle_today() - 1 and public.harfle_today())
+                or (archive and day < public.harfle_today())));
 
 revoke all on public.profiles, public.games from anon, authenticated;
 grant select, insert, update on public.profiles, public.games to authenticated;
@@ -93,8 +100,8 @@ begin
     gs := array(select jsonb_array_elements_text(item->'guesses'));
     w := coalesce((item->>'won')::boolean, false);
     if d >= 1 and d < public.harfle_today() and (w or cardinality(gs) = 6) then
-      insert into public.games (user_id, day, guesses, won, finished, imported, seconds)
-      values (auth.uid(), d, gs, w, true, true, (item->>'seconds')::int)
+      insert into public.games (user_id, day, guesses, won, finished, imported, seconds, archive)
+      values (auth.uid(), d, gs, w, true, true, (item->>'seconds')::int, coalesce((item->>'archive')::boolean, false))
       on conflict do nothing;
       n := n + 1;
     end if;
@@ -119,7 +126,7 @@ language sql stable security definer set search_path = '' as $$
     select public.harfle_today() as today,
            public.harfle_today() - (extract(isodow from now() at time zone 'Europe/Istanbul')::int - 1) as week_start
   ),
-  g as (select * from public.games where finished and not imported),
+  g as (select * from public.games where finished and not imported and not archive),
   wins as (
     select user_id, day, cardinality(guesses) as tries, seconds,
            day - row_number() over (partition by user_id order by day) as grp
@@ -175,7 +182,7 @@ create or replace view public.player_stats with (security_invoker = true) as
   with wins as (
     select user_id, day, cardinality(guesses) as tries, seconds,
            day - row_number() over (partition by user_id order by day) as grp
-    from public.games where won
+    from public.games where won and not archive
   ),
   scored as (
     select user_id, day, public.harfle_points(tries, seconds,
@@ -191,7 +198,7 @@ create or replace view public.player_stats with (security_invoker = true) as
     round(avg(g.seconds) filter (where g.won)) as avg_seconds,
     min(g.seconds) filter (where g.won) as best_seconds,
     max(g.updated_at) as last_played
-  from public.profiles p left join public.games g on g.user_id = p.id
+  from public.profiles p left join public.games g on g.user_id = p.id and not g.archive
     left join scored s on s.user_id = g.user_id and s.day = g.day
   group by p.id, p.nickname;
 revoke all on public.player_stats from anon, authenticated;
