@@ -172,6 +172,16 @@ language sql stable security definer set search_path = '' as $$
   order by r.rank, p.nickname
 $$;
 
+-- Oyuncu kendi hesabını siler; profil ve oyunlar da birlikte silinir (on delete cascade).
+create or replace function public.delete_account() returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'giris gerekli'; end if;
+  delete from auth.users where id = auth.uid();
+end $$;
+revoke all on function public.delete_account() from public, anon, authenticated;
+grant execute on function public.delete_account() to authenticated;
+
 revoke all on function public.import_history(jsonb), public.leaderboard(text) from public, anon, authenticated;
 grant execute on function public.import_history(jsonb) to authenticated;
 grant execute on function public.leaderboard(text) to anon, authenticated;

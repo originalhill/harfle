@@ -83,12 +83,18 @@
       </div>
     </div>
   </section>
+  <footer>
+    <span>© 2026 Harfle</span>
+    <a href="gizlilik.html">Gizlilik Politikası</a>
+    <a href="cerezler.html">Çerezler</a>
+    <button type="button" class="link" id="delete-open">Hesabı sil</button>
+  </footer>
   <canvas id="confetti" aria-hidden="true"></canvas>
 
   <dialog id="help">
     <form method="dialog"><button class="close" aria-label="Kapat">✕</button></form>
     <h2>Nasıl oynanır?</h2>
-    <p>Günün 5 harfli kelimesini <b>6 tahminde</b> bul. Her tahmin geçerli bir Türkçe kelime olmalı; ardından <b>GİR</b> tuşuna bas.</p>
+    <p>Günün 5 harfli kelimesini <b>6 tahminde</b> bul. Her tahmin geçerli bir Türkçe kelime olmalı; ardından <b>TAHMİN ET</b> düğmesine dokun.</p>
     <p class="ex"><span class="mini correct">K</span><span class="mini">A</span><span class="mini">L</span><span class="mini">E</span><span class="mini">M</span></p>
     <p><b>Yeşil:</b> K harfi kelimede var ve doğru yerde.</p>
     <p class="ex"><span class="mini">D</span><span class="mini present">E</span><span class="mini">N</span><span class="mini">İ</span><span class="mini">Z</span></p>
@@ -142,9 +148,15 @@
     <div id="meaning-body" aria-live="polite"></div>
   </dialog>
 
+  <dialog id="delete">
+    <form method="dialog"><button class="close" aria-label="Kapat">✕</button></form>
+    <h2>Hesabı sil</h2>
+    <div id="delete-body"></div>
+  </dialog>
+
   <dialog id="nick">
     <h2>Takma adını seç</h2>
-    <p>Sıralamada bu ad görünür. Gerçek adını ve e-postanı kimse görmez.</p>
+    <p>Sıralamada bu ad görünür. Diğer oyuncular gerçek adını ve e-postanı görmez.</p>
     <form id="nick-form">
       <input id="nick-input" maxlength="16" autocomplete="off" placeholder="3–16 karakter" aria-label="Takma ad">
       <p id="nick-error" class="error" role="alert"></p>

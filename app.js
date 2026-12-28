@@ -3,7 +3,7 @@
   const CFG = window.HARFLE_CONFIG;
   const ANSWERS = window.HARFLE_ANSWERS;
   const VALID = new Set(window.HARFLE_VALID);
-  const ROWS = [["Q","W","E","R","T","Y","U","I","O","P","Ğ","Ü"], ["A","S","D","F","G","H","J","K","L","Ş","İ"], ["DEL","Z","X","C","V","B","N","M","Ö","Ç","ENTER"]];
+  const ROWS = [["Q","W","E","R","T","Y","U","I","O","P","Ğ","Ü"], ["A","S","D","F","G","H","J","K","L","Ş","İ"], ["Z","X","C","V","B","N","M","Ö","Ç","DEL"]];
   const LETTERS = "ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ";
   const UNUSED = "QWX";                        // Türk alfabesinde yok: gri ve pasif
   const RANK = { absent: 1, present: 2, correct: 3 };
@@ -114,7 +114,7 @@
   ROWS.forEach(row => {
     const div = el("div", { className: "keys" });
     row.forEach(k => {
-      const label = k === "ENTER" ? "GİR" : k === "DEL" ? "⌫" : k;
+      const label = k === "DEL" ? "⌫" : k;
       const b = el("button", { type: "button", className: "key" + (k.length > 1 ? " wide" : ""), textContent: label });
       b.setAttribute("aria-label", k === "DEL" ? "Sil" : label);
       if (UNUSED.includes(k)) b.disabled = true;
@@ -131,6 +131,11 @@
     });
     $("keyboard").append(div);
   });
+
+  // Klavyenin üstündeki geniş "Tahmin et" düğmesi
+  keys.ENTER = el("button", { type: "button", id: "guess-btn", textContent: "TAHMİN ET" });
+  keys.ENTER.addEventListener("click", () => { keys.ENTER.blur(); press("ENTER"); });
+  $("keyboard").prepend(keys.ENTER);
 
   function paintKey(letter, state) {
     const key = keys[letter];
@@ -164,6 +169,7 @@
   // Aktif satır: yazılan harfler ve seçili kutu
   function renderInput() {
     const { guesses, finished } = game();
+    keys.ENTER.disabled = finished;
     lines.forEach((line, r) => line.classList.toggle("active", !finished && r === guesses.length));
     if (finished || guesses.length >= 6) return;
     [...lines[guesses.length].children].forEach((tile, i) => {
@@ -697,6 +703,7 @@
   function renderAccount() {
     const area = $("account-area"), top = $("account");
     renderHome();                               // selamlamadaki takma ad
+    renderDelete();
     area.replaceChildren();
     top.hidden = !db;
     if (!db) return;
@@ -831,6 +838,53 @@
   }
   addEventListener("online", () => { if (user) { push(DAY); if (day !== DAY) push(day); } });
 
+  // ---------- Hesabı sil ----------
+  let deleted = false;
+  function renderDelete() {
+    if (!$("delete").open || deleted) return;
+    const body = $("delete-body"), text = t => el("p", { textContent: t });
+    const button = (label, onclick, cls = "primary danger") => Object.assign(el("button", { type: "button", className: cls, textContent: label }), { onclick });
+    if (user) body.replaceChildren(
+      text("Hesabın, takma adın, tüm oyunların, serin ve puanların kalıcı olarak silinir. Bu işlem geri alınamaz."),
+      button("Hesabımı kalıcı olarak sil", deleteAccount),
+      button("Vazgeç", () => $("delete").close(), "google"));
+    else body.replaceChildren(
+      text("Hesabını silmek için önce o hesapla giriş yap."),
+      ...(db ? [googleButton()] : []),
+      el("p", { className: "muted", textContent: "Hesabın yoksa verilerin yalnızca bu cihazdadır." }),
+      button("Bu cihazdaki verileri sil", () => { wipeLocal(); location.replace(location.pathname); }));
+  }
+
+  function wipeLocal(uid) {
+    try {
+      Object.keys(localStorage).filter(k => k === "harfle:guest" || k.startsWith("harfle:start:") || (uid && k === "harfle:u:" + uid))
+        .forEach(k => localStorage.removeItem(k));
+    } catch { /* gizli sekme vb. */ }
+  }
+
+  async function deleteAccount(e) {
+    const button = e.currentTarget, uid = user.id;
+    button.disabled = true;
+    button.textContent = "Siliniyor…";
+    await queue;
+    const { error } = await db.rpc("delete_account");
+    if (error) {
+      console.error(error);
+      button.disabled = false;
+      button.textContent = "Hesabımı kalıcı olarak sil";
+      return toast("Hesap silinemedi. Lütfen tekrar dene.", 3500);
+    }
+    deleted = true;
+    await db.auth.signOut({ scope: "local" }).catch(() => {});
+    wipeLocal(uid);
+    const done = el("button", { type: "button", className: "primary", textContent: "Tamam" });
+    done.onclick = () => location.replace(location.pathname);
+    $("delete-body").replaceChildren(el("p", { textContent: "Hesabın ve verilerin silindi." }), done);
+  }
+
+  function openDelete() { show("delete"); renderDelete(); }
+  $("delete-open").addEventListener("click", openDelete);
+
   // ---------- Sıralama ----------
   let boardKind = "week";
   const HEADS = { week: ["Puan", "Galibiyet"], streak: ["Seri", "En iyi"], all: ["Puan", "Galibiyet"] };
@@ -866,5 +920,6 @@
   setTimeout(() => $("grid").classList.remove("intro"), 900);
   if (game().finished) goHome();
   if (!read("harfle:seen", false)) { show("help"); write("harfle:seen", true); }
+  if (location.hash === "#hesabi-sil") openDelete();   // gizlilik sayfasındaki bağlantı
   window.Harfle = { initCloud, initGoogle };
 })();
