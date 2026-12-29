@@ -50,6 +50,7 @@ Bu U harfi kelimenin içinde değilse kırmızı olur.
 - İstatistikler ve tahmin dağılımı
 - Sonuç paylaşma
 - Günlük, seri ve tüm zamanlar sıralamaları
+- Altın: ipucu alma ve kaçırılan bir günün serisini kurtarma
 - Misafir modu ve isteğe bağlı Google hesabıyla giriş
 
 ## İstatistikler ve paylaşım

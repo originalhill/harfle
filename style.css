@@ -231,6 +231,16 @@ body.doc { display: block; height: auto; min-height: 100dvh; overflow: auto; }
 .doc p, .doc ul { margin-bottom: 10px; }
 .doc ul { padding-left: 20px; }
 .doc a { color: inherit; }
+/* Altın */
+.sub { align-items: center; justify-content: center; white-space: nowrap; max-width: 100%; }
+#gold { font-weight: 800; font-size: 12px; color: var(--text); border: 1px solid var(--line); border-radius: 20px; padding: 1px 9px; background: var(--card); }
+.actions { display: flex; gap: 6px; }
+.actions #guess-btn { flex: 1; width: auto; }
+#hint-btn { flex-shrink: 0; padding: 0 14px; border-radius: 10px; background: var(--key); font-weight: 800; font-size: 14px; }
+#hint-btn[hidden] { display: none; }
+.gold-total { font-weight: 800; text-align: center; }
+#shop .primary { width: 100%; margin-bottom: 14px; }
+
 /* Kutular, başlık ile klavye arasında kalan alanı doldurur */
 @supports (height: 1cqh) {
   main { container-type: size; }

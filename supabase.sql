@@ -66,6 +66,83 @@ drop trigger if exists harfle_check_game on public.games;
 create trigger harfle_check_game before insert or update on public.games
   for each row execute function public.harfle_check_game();
 
+-- Altın harcamaları. Kazanılan altın oyunlardan hesaplanır, ayrıca saklanmaz.
+create table if not exists public.spends (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  day int not null check (day >= 1),       -- ipucunda oyunun günü, kurtarmada kaçırılan gün
+  kind text not null check (kind in ('hint', 'restore')),
+  letter text check (letter ~ '^[ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ]$'),
+  created_at timestamptz not null default now(),
+  primary key (user_id, day, kind)
+);
+alter table public.spends enable row level security;
+drop policy if exists "kendi harcamalarini gor" on public.spends;
+create policy "kendi harcamalarini gor" on public.spends for select to authenticated using (user_id = auth.uid());
+revoke all on public.spends from anon, authenticated;
+grant select on public.spends to authenticated;    -- yazma yalnızca aşağıdaki fonksiyonlarla
+
+-- Altın bakiyesi: (uzunluk - 1 - tahmin sayısı), arşiv hariç; ipucu 2, kurtarma 5. app.js ile AYNI.
+create or replace function public.harfle_gold(u uuid) returns int
+language sql stable set search_path = '' as $$
+  select (select coalesce(sum(greatest(0, public.harfle_length(day) - 1 - cardinality(guesses))), 0)
+            from public.games where user_id = u and won and not archive)::int
+       - (select coalesce(sum(case kind when 'hint' then 2 else 5 end), 0)
+            from public.spends where user_id = u)::int
+$$;
+
+create or replace function public.buy_hint(d int, l text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := auth.uid(); had text;
+begin
+  if u is null then raise exception 'giris gerekli'; end if;
+  perform pg_advisory_xact_lock(hashtext(u::text));
+  select letter into had from public.spends where user_id = u and day = d and kind = 'hint';
+  if had is not null then return had; end if;
+  if d is distinct from public.harfle_today() or l is null
+     or exists (select 1 from public.games where user_id = u and day = d and finished) then
+    raise exception 'ipucu alinamaz';
+  end if;
+  if public.harfle_gold(u) < 2 then raise exception 'altin yetersiz'; end if;
+  insert into public.spends (user_id, day, kind, letter) values (u, d, 'hint', l);
+  return l;
+end $$;
+
+create or replace function public.restore_streak(d int) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := auth.uid();
+begin
+  if u is null then raise exception 'giris gerekli'; end if;
+  perform pg_advisory_xact_lock(hashtext(u::text));
+  if exists (select 1 from public.spends where user_id = u and day = d and kind = 'restore') then return; end if;
+  if d is distinct from public.harfle_today() - 1
+     or exists (select 1 from public.games where user_id = u and day = d and finished and not archive)
+     or not exists (select 1 from public.games where user_id = u and day = d - 1 and won and not archive) then
+    raise exception 'seri kurtarilamaz';
+  end if;
+  if public.harfle_gold(u) < 5 then raise exception 'altin yetersiz'; end if;
+  insert into public.spends (user_id, day, kind) values (u, d, 'restore');
+end $$;
+
+-- Misafirken yapılan harcamaları yeni hesaba bir kez aktarır.
+create or replace function public.import_spends(items jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := auth.uid(); item jsonb;
+begin
+  if u is null then raise exception 'giris gerekli'; end if;
+  if exists (select 1 from public.spends where user_id = u)
+     or exists (select 1 from public.games where user_id = u and not imported) then return; end if;
+  for item in select * from jsonb_array_elements(items) limit 1000 loop
+    if (item->>'day')::int between 1 and public.harfle_today() then
+      insert into public.spends (user_id, day, kind, letter)
+      values (u, (item->>'day')::int, item->>'kind', item->>'letter') on conflict do nothing;
+    end if;
+  end loop;
+end $$;
+
+revoke all on function public.harfle_gold(uuid), public.buy_hint(int, text), public.restore_streak(int), public.import_spends(jsonb)
+  from public, anon, authenticated;
+grant execute on function public.buy_hint(int, text), public.restore_streak(int), public.import_spends(jsonb) to authenticated;
+
 -- Güvenlik (RLS): herkes yalnızca kendi verisini görür ve yazar.
 alter table public.profiles enable row level security;
 alter table public.games enable row level security;
@@ -134,10 +211,16 @@ language sql stable security definer set search_path = '' as $$
            public.harfle_today() - (extract(isodow from now() at time zone 'Europe/Istanbul')::int - 1) as week_start
   ),
   g as (select * from public.games where finished and not imported and not archive),
+  -- Altınla kurtarılan günler seriyi bozmaz (seriyi uzatmaz da)
+  saved as (
+    select s.user_id, s.day from public.spends s where s.kind = 'restore'
+      and not exists (select 1 from g x where x.user_id = s.user_id and x.day = s.day)
+  ),
   wins as (
-    select user_id, day, cardinality(guesses) as tries, seconds,
-           day - row_number() over (partition by user_id order by day) as grp
-    from g where won
+    select w.user_id, w.day, cardinality(w.guesses) as tries, w.seconds,
+           w.day - row_number() over (partition by w.user_id order by w.day)
+             - (select count(*) from saved v where v.user_id = w.user_id and v.day < w.day) as grp
+    from g w where w.won
   ),
   scored as (
     select user_id, day, public.harfle_points(tries, seconds,
@@ -150,7 +233,8 @@ language sql stable security definer set search_path = '' as $$
   streaks as (
     select r.user_id,
       max(r.len) as best,
-      coalesce(max(r.len) filter (where r.last_day >= t.today - 1
+      coalesce(max(r.len) filter (where r.last_day
+          + (exists (select 1 from saved v where v.user_id = r.user_id and v.day = r.last_day + 1))::int >= t.today - 1
         and not exists (select 1 from g x where x.user_id = r.user_id and x.day > r.last_day)), 0) as cur
     from runs r cross join t group by r.user_id
   ),
@@ -197,9 +281,11 @@ grant execute on function public.leaderboard(text) to anon, authenticated;
 -- Oyuncular bunu okuyamaz.
 create or replace view public.player_stats with (security_invoker = true) as
   with wins as (
-    select user_id, day, cardinality(guesses) as tries, seconds,
-           day - row_number() over (partition by user_id order by day) as grp
-    from public.games where won and not archive
+    select w.user_id, w.day, cardinality(w.guesses) as tries, w.seconds,
+           w.day - row_number() over (partition by w.user_id order by w.day)
+             - (select count(*) from public.spends v
+                 where v.user_id = w.user_id and v.kind = 'restore' and v.day < w.day) as grp
+    from public.games w where w.won and not w.archive
   ),
   scored as (
     select user_id, day, public.harfle_points(tries, seconds,

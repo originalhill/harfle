@@ -51,6 +51,17 @@
   const game = () => games[day] || { guesses: [], won: false, finished: false };
   const save = () => write(storeKey(), games);
 
+  // ---------- Altın (supabase.sql içindeki kurallarla AYNI olmalı) ----------
+  const HINT_COST = 2, RESTORE_COST = 5;
+  let wallet;                                  // harcamalar: { hints: {gün: harf}, restores: [gün] }
+  const loadWallet = () => { wallet = { hints: {}, restores: [], ...read(storeKey() + ":wallet", {}) }; };
+  const saveWallet = () => write(storeKey() + ":wallet", wallet);
+  loadWallet();
+  // 5 harfte 1./2./3. tahmin: 3/2/1 altın. 6 harfte 1.-4. tahmin: 4/3/2/1. Arşiv kazandırmaz.
+  const goldFor = (d, g) => g?.won && !g.archive ? Math.max(0, answerFor(d).length - 1 - g.guesses.length) : 0;
+  const balance = () => Object.entries(games).reduce((sum, [d, g]) => sum + goldFor(+d, g), 0)
+    - Object.keys(wallet.hints).length * HINT_COST - wallet.restores.length * RESTORE_COST;
+
   // ---------- Ses (dosya yok, tarayıcıda üretilir) ----------
   const settings = read("harfle:settings", {});
   settings.dark ??= matchMedia("(prefers-color-scheme: dark)").matches;
@@ -137,7 +148,9 @@
   // Klavyenin üstündeki geniş "Tahmin et" düğmesi
   keys.ENTER = el("button", { type: "button", id: "guess-btn", textContent: "HARFLE" });
   keys.ENTER.addEventListener("click", () => { keys.ENTER.blur(); press("ENTER"); });
-  $("keyboard").prepend(keys.ENTER);
+  const hintButton = el("button", { type: "button", id: "hint-btn", textContent: "💡 İpucu" });
+  hintButton.addEventListener("click", () => { hintButton.blur(); openShop(); });
+  $("keyboard").prepend(el("div", { className: "actions" }, hintButton, keys.ENTER));
 
   function paintKey(letter, state) {
     const key = keys[letter];
@@ -180,6 +193,7 @@
         else tile.removeAttribute("aria-label");
       });
     });
+    if (wallet.hints[day]) paintKey(wallet.hints[day], "present");
     renderInput();
   }
 
@@ -187,6 +201,8 @@
   function renderInput() {
     const { guesses, finished } = game();
     keys.ENTER.disabled = finished;
+    $("hint-btn").hidden = finished || day !== DAY;
+    $("gold").textContent = `🪙 ${balance()}`;
     lines.forEach((line, r) => line.classList.toggle("active", !finished && r === guesses.length));
     if (finished || guesses.length >= 6) return;
     [...lines[guesses.length].children].forEach((tile, i) => {
@@ -343,7 +359,8 @@
 
     if (finished) {
       if (won) {
-        toast(["İnanılmaz!", "Müthiş!", "Harika!", "Çok iyi!", "Güzel!", "Kıl payı!"][row], 2500);
+        const gold = goldFor(day, games[day]);
+        toast(["İnanılmaz!", "Müthiş!", "Harika!", "Çok iyi!", "Güzel!", "Kıl payı!"][row] + (gold ? ` +${gold} 🪙` : ""), 2500);
         for (const tile of tiles) { tile.classList.remove("lit"); tile.classList.add("win"); await sleep(90); }
         confetti();
         SOUNDS.win();
@@ -410,6 +427,9 @@
   }
 
   // ---------- İstatistik ----------
+  // d gününden sonra seriyi bozmadan gelinebilecek ilk gün (kurtarılan günler atlanır)
+  const afterRestores = d => { let k = d + 1; while (wallet.restores.includes(k)) k++; return k; };
+
   function stats() {
     const all = Object.entries(games).filter(([, g]) => g.finished).map(([d, g]) => [+d, g]).sort((a, b) => a[0] - b[0]);
     const done = all.filter(([, g]) => !g.archive);          // seri ve puan yalnızca gününde oynananlardan
@@ -421,7 +441,7 @@
     for (const [d, g] of done) {
       if (g.won) {
         wins++; dist[g.guesses.length - 1]++;
-        run = prev === d - 1 ? run + 1 : 1; prev = d;
+        run = prev !== null && afterRestores(prev) === d ? run + 1 : 1; prev = d;
         best = Math.max(best, run);
         const p = points(g, run);
         total += p.total;
@@ -429,7 +449,7 @@
         if (d >= weekStart) week += p.total;
       } else { run = 0; prev = null; }
     }
-    const streak = prev !== null && prev >= DAY - 1 ? run : 0;
+    const streak = prev !== null && afterRestores(prev) >= DAY ? run : 0;
     const solved = done.map(([, g]) => g).filter(g => g.won);
     const times = solved.map(g => g.seconds).filter(Number.isFinite);
     const sum = list => list.reduce((a, b) => a + b, 0);
@@ -477,6 +497,7 @@
       return el("div", { className: "bar-row" }, el("span", { textContent: i + 1 }), bar);
     }));
     $("details").replaceChildren(...[
+      ["🪙", "Altın", balance()],
       ["✨", "Bugünkü puan", s.todayPoints ? s.todayPoints.total : "–", s.todayPoints && `tahmin ${s.todayPoints.base} + hız ${s.todayPoints.speed} + seri ${s.todayPoints.streak}`],
       ["📅", "Bu haftaki puan", s.week], ["📈", "Oyun başına puan", s.averagePoints], ["🎯", "Ortalama tahmin", s.average],
       ["⏱️", "Ortalama süre", s.avgTime], ["⚡", "En hızlı çözüm", s.bestTime],
@@ -790,10 +811,20 @@
     }
   }
 
+  // Harcamaları buluttan okur (tablo henüz yoksa yereldekiyle devam eder)
+  async function fetchWallet(uid) {
+    const { data, error } = await db.from("spends").select("day,kind,letter");
+    if (error || user?.id !== uid) return void (error && console.error(error));
+    wallet = { hints: {}, restores: [] };
+    for (const r of data) r.kind === "hint" ? wallet.hints[r.day] = r.letter : wallet.restores.push(r.day);
+    saveWallet();
+  }
+
   async function sync() {
     const uid = user.id;
     const guest = read("harfle:guest", {});
     games = read(storeKey(), {});
+    loadWallet();
     resetRow();
     refresh();
     try {
@@ -808,13 +839,23 @@
           rows = await fetchRows();
         }
         if (guest[DAY] && !games[DAY]) games[DAY] = guest[DAY];
+        const spent = read("harfle:guest:wallet", {});
+        const spends = [...Object.entries(spent.hints || {}).map(([d, letter]) => ({ day: +d, kind: "hint", letter })),
+          ...(spent.restores || []).map(d => ({ day: d, kind: "restore" }))];
+        if (spends.length) {
+          const { error } = await db.rpc("import_spends", { items: spends });
+          if (error) console.error(error);
+        }
         write("harfle:guest", {});
+        write("harfle:guest:wallet", {});
       }
       if (user?.id !== uid) return;
       for (const r of rows) {
         const local = games[r.day];
         if (!local || r.finished || r.guesses.length >= local.guesses.length) games[r.day] = fromRow(r);
       }
+      await fetchWallet(uid);
+      if (user?.id !== uid) return;
       save(); refresh();
       const cloudToday = rows.find(r => r.day === DAY);
       if (games[DAY] && (!cloudToday || cloudToday.guesses.length < games[DAY].guesses.length)) push(DAY);
@@ -830,6 +871,7 @@
       nickname = data?.nickname || null;
       renderAccount();
       if (!nickname) openNick();
+      else offerRestore();
     } catch (e) {
       console.error(e);
       toast("Bulutla eşitlenemedi. İnternetini kontrol et.", 3500);
@@ -843,7 +885,7 @@
     if (user) $("signin-promo").replaceChildren();
     renderAccount();
     if (user) sync();
-    else { games = read("harfle:guest", {}); refresh(); }
+    else { games = read("harfle:guest", {}); loadWallet(); refresh(); }
   }
 
   function initCloud() {
@@ -875,7 +917,7 @@
 
   function wipeLocal(uid) {
     try {
-      Object.keys(localStorage).filter(k => k === "harfle:guest" || k.startsWith("harfle:start:") || (uid && k === "harfle:u:" + uid))
+      Object.keys(localStorage).filter(k => k.startsWith("harfle:guest") || k.startsWith("harfle:start:") || (uid && k.startsWith("harfle:u:" + uid)))
         .forEach(k => localStorage.removeItem(k));
     } catch { /* gizli sekme vb. */ }
   }
@@ -902,6 +944,79 @@
 
   function openDelete() { show("delete"); renderDelete(); }
   $("delete-open").addEventListener("click", openDelete);
+
+  // ---------- Altın penceresi ----------
+  // Yalnızca dün kaçırıldıysa (oynanmadıysa) ve ondan önceki gün kazanıldıysa seri kurtarılır.
+  function canRestore() {
+    const last = games[DAY - 1], before = games[DAY - 2], today = games[DAY];
+    return !wallet.restores.includes(DAY - 1) && !(last?.finished && !last.archive)
+      && !!(before?.won && !before.archive) && !(today?.finished && !today.won);
+  }
+
+  const unknownLetters = () => [...new Set(upper(answer))]
+    .filter(ch => !["present", "correct"].includes(keys[ch]?.dataset.state));
+
+  let buying = false;
+  async function buyHint() {
+    if (buying || busy || day !== DAY || game().finished || wallet.hints[DAY] || balance() < HINT_COST) return;
+    const options = unknownLetters();
+    if (!options.length) return;
+    let letter = options[Math.random() * options.length | 0];
+    buying = true;
+    if (user) {
+      await queue;
+      const { data, error } = await db.rpc("buy_hint", { d: DAY, l: letter });
+      if (error) { console.error(error); buying = false; return toast("İpucu alınamadı. Lütfen tekrar dene.", 3000); }
+      letter = data;
+    }
+    wallet.hints[DAY] = letter;
+    saveWallet();
+    buying = false;
+    $("shop").close();
+    render();
+    SOUNDS.present();
+    toast(`İpucu: kelimede ${letter} harfi var`, 3500);
+  }
+
+  async function restoreStreak() {
+    if (buying || busy || !canRestore() || balance() < RESTORE_COST) return;
+    buying = true;
+    if (user) {
+      await queue;
+      const { error } = await db.rpc("restore_streak", { d: DAY - 1 });
+      if (error) { console.error(error); buying = false; return toast("Seri kurtarılamadı. Lütfen tekrar dene.", 3000); }
+    }
+    wallet.restores.push(DAY - 1);
+    saveWallet();
+    buying = false;
+    $("shop").close();
+    refresh();
+    SOUNDS.win();
+    toast(`Serin kurtarıldı: ${stats().streak} 🔥`, 3500);
+  }
+
+  function renderShop() {
+    const gold = balance(), items = [el("p", { className: "gold-total", textContent: `🪙 ${gold} altının var` })];
+    const buy = (label, cost, onclick) => Object.assign(el("button", { type: "button", className: "primary", textContent: `${label} (${cost} 🪙)`, disabled: gold < cost }), { onclick });
+    if (canRestore()) items.push(el("p", { textContent: "Dünü kaçırdın. Serin bugün bitmeden kurtarılabilir." }), buy("Serimi kurtar", RESTORE_COST, restoreStreak));
+    if (day === DAY && !game().finished) {
+      if (wallet.hints[DAY]) items.push(el("p", { textContent: `Bugünkü ipucun: ${wallet.hints[DAY]}` }));
+      else if (unknownLetters().length) items.push(el("p", { textContent: "İpucu: kelimedeki bir harf klavyede sarıya boyanır. Oyun başına bir kez." }), buy("İpucu al", HINT_COST, buyHint));
+      else items.push(el("p", { textContent: "Kelimedeki bütün harfleri zaten buldun." }));
+    }
+    items.push(el("p", { className: "muted", textContent: "Altın, günün bulmacasını az tahminde bilince kazanılır. 5 harfte 1., 2., 3. tahmin: 3, 2, 1 altın. 6 harfte 1.-4. tahmin: 4, 3, 2, 1 altın. Arşiv oyunlarında altın kazanılmaz." }));
+    $("shop-body").replaceChildren(...items);
+  }
+
+  function openShop() { if (busy) return; renderShop(); show("shop"); }
+  $("gold").addEventListener("click", () => { $("gold").blur(); openShop(); });
+
+  // Kurtarılabilecek seri varsa ve altın yetiyorsa günde bir kez kendiliğinden sorar
+  function offerRestore() {
+    if (!canRestore() || balance() < RESTORE_COST || read("harfle:offered", 0) === DAY || document.querySelector("dialog[open]")) return;
+    write("harfle:offered", DAY);
+    openShop();
+  }
 
   // ---------- Sıralama ----------
   let boardKind = "week";
@@ -939,5 +1054,6 @@
   if (game().finished) goHome();
   if (!read("harfle:seen", false)) { show("help"); write("harfle:seen", true); }
   if (location.hash === "#hesabi-sil") openDelete();   // gizlilik sayfasındaki bağlantı
+  offerRestore();
   window.Harfle = { initCloud, initGoogle };
 })();
