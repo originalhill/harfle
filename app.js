@@ -363,6 +363,7 @@
         toast(["İnanılmaz!", "Müthiş!", "Harika!", "Çok iyi!", "Güzel!", "Kıl payı!"][row] + (gold ? ` +${gold} 🪙` : ""), 2500);
         for (const tile of tiles) { tile.classList.remove("lit"); tile.classList.add("win"); await sleep(90); }
         confetti();
+        window.NewYear?.celebrate();
         SOUNDS.win();
       } else { toast(`Doğru kelime: ${upper(answer)}`, 4000); SOUNDS.lose(); }
       await sleep(1600);
@@ -556,7 +557,8 @@
     const text = `Harfle #${day} ${dateOf(day)} ${g.won ? g.guesses.length : "X"}/6\n\n` +
       g.guesses.map(w => score(w, answer).map(m => map[m]).join("")).join("\n") +
       `\n\n${g.won ? `${subject} ${g.guesses.length} tahminde bildim 😊👇` : `${subject} bulamadım`}` +
-      `\n${location.origin}${location.pathname}`;
+      `\n${location.origin}${location.pathname}` +
+      (window.NewYear ? `\n${window.NewYear.wish}` : "");
     try {
       if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ text });
       else { await navigator.clipboard.writeText(text); $("share").textContent = "Kopyalandı ✓"; setTimeout(() => $("share").textContent = "Sonucu paylaş", 2000); }
