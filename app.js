@@ -1077,7 +1077,7 @@
     $("changelog-list").replaceChildren(...CHANGELOG.map(([version, date, note]) => el("li", {},
       el("b", { textContent: `v${version}` }),
       el("small", { textContent: new Date(date + "T12:00:00Z").toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) }),
-      el("p", { textContent: note }))));
+      el("ul", {}, ...[].concat(note).map(line => el("li", { textContent: line }))))));
     show("changelog");
   }
   $("version-open").addEventListener("click", () => { $("version-open").blur(); openChangelog(); });

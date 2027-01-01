@@ -272,13 +272,15 @@ body.doc { display: block; height: auto; min-height: 100dvh; overflow: auto; }
 .streak-facts b { font-size: 22px; }
 .streak-facts small { font-size: 11px; color: var(--muted); }
 #streak-body .primary { width: 100%; margin-bottom: 6px; }
+/* Dar ekranda footer tek satırda kalsın */
+@media (max-width: 400px) { footer { font-size: 10.5px; padding-left: 2px; padding-right: 2px; } footer > * { padding: 0 4px; } }
 @media (prefers-reduced-motion: reduce) { .lit .flame { animation: none; } }
 
 /* Sürüm notları */
 #changelog-list { list-style: none; padding: 0; }
-#changelog-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+#changelog-list > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 #changelog-list small { color: var(--muted); }
-#changelog-list p { width: 100%; margin: 0; }
+#changelog-list ul { width: 100%; margin: 0; padding-left: 18px; }
 
 /* Altın para: emoji yerine çizim, her cihazda aynı renk */
 .coin { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -.22em; border-radius: 50%; font-style: normal; background: radial-gradient(circle at 35% 30%, #fff6c2, #ffcc33 45%, #e09a00); box-shadow: inset 0 0 0 .1em #b97a00, inset 0 0 0 .22em #ffe27a, inset 0 0 0 .29em #c98a00; }
