@@ -31,7 +31,7 @@
       <button class="icon" data-open="board-dialog" aria-label="Sıralama" title="Sıralama">🏆</button>
     </div>
   </header>
-  <p class="sub"><span id="daylabel">Günlük kelime oyunu</span><button type="button" id="gold" aria-label="Altın" title="Altın">🪙 0</button><button id="account" class="link" hidden></button></p>
+  <p class="sub"><span id="daylabel">Günlük kelime oyunu</span><button type="button" id="streak" aria-label="Seri"><span class="flame" aria-hidden="true">🔥</span> <b id="streak-count">0</b></button><button type="button" id="gold" aria-label="Altın" title="Altın">🪙 0</button><button id="account" class="link" hidden></button></p>
 
   <div id="toast" role="status" aria-live="polite"></div>
   <main>
@@ -108,6 +108,12 @@
     <p><b>Arşiv:</b> ana sayfadan geçmiş bulmacaları çözebilirsin (ana sayfa için logoya dokun). Bunlar seriye, puana ve sıralamaya sayılmaz.</p>
     <p>Girdiğin bir kelimenin <b>anlamını</b> görmek için üstüne dokun.</p>
     <p class="muted">I ile İ, O ile Ö gibi harfler birbirinden farklıdır. Şapkalı harfler şapkasız yazılır (kâğıt → KAĞIT). Her gün İstanbul saatiyle 00.00'da yeni kelime gelir.</p>
+  </dialog>
+
+  <dialog id="streak-dialog">
+    <form method="dialog"><button class="close" aria-label="Kapat">✕</button></form>
+    <h2>Serin</h2>
+    <div id="streak-body"></div>
   </dialog>
 
   <dialog id="shop">

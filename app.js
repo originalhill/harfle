@@ -203,6 +203,10 @@
     keys.ENTER.disabled = finished;
     $("hint-btn").hidden = finished || day !== DAY;
     $("gold").textContent = `🪙 ${balance()}`;
+    const { streak } = stats();
+    $("streak-count").textContent = streak;
+    $("streak").classList.toggle("lit", streak > 0);
+    $("streak").title = `Serin: ${streak} gün`;
     lines.forEach((line, r) => line.classList.toggle("active", !finished && r === guesses.length));
     if (finished || guesses.length >= 6) return;
     [...lines[guesses.length].children].forEach((tile, i) => {
@@ -596,7 +600,7 @@
   function showDay(d) {
     day = d; answer = answerFor(d);
     resetRow(); render();
-    $("daylabel").textContent = d === DAY ? `Günlük kelime · #${DAY} · ${answer.length} harf` : `Arşiv · ${dateOf(d)} · ${answer.length} harf`;
+    $("daylabel").textContent = d === DAY ? `#${DAY} · ${answer.length} harf` : `Arşiv · ${dateOf(d)} · ${answer.length} harf`;
   }
 
   function renderHome() {
@@ -992,6 +996,7 @@
     saveWallet();
     buying = false;
     $("shop").close();
+    $("streak-dialog").close();
     refresh();
     SOUNDS.win();
     toast(`Serin kurtarıldı: ${stats().streak} 🔥`, 3500);
@@ -1009,6 +1014,47 @@
     items.push(el("p", { className: "muted", textContent: "Altın, günün bulmacasını az tahminde bilince kazanılır. 5 harfte 1., 2., 3. tahmin: 3, 2, 1 altın. 6 harfte 1.-4. tahmin: 4, 3, 2, 1 altın. Arşiv oyunlarında altın kazanılmaz." }));
     $("shop-body").replaceChildren(...items);
   }
+
+  // ---------- Seri penceresi ----------
+  function renderStreak() {
+    const s = stats(), today = games[DAY];
+    const done = today?.finished && !today.archive;
+    const message = done && today.won ? "Bugün tamam! Yarın da gel, serin büyüsün."
+      : done ? "Bu kez olmadı. Yarın yeni bir seri başlat!"
+      : canRestore() ? "Dünü kaçırdın. Serini altınla kurtarabilirsin."
+      : s.streak ? "Serin tehlikede: bugünün kelimesini bil!" : "Bugünün kelimesini bil, serin başlasın.";
+    const next = s.streak < 2 ? `${3 - s.streak} galibiyet sonra her oyunda +1 seri bonusu.`
+      : s.streak < 6 ? `${s.streak > 2 ? "Seri bonusun +1. " : ""}${7 - s.streak} galibiyet sonra bonus +2.`
+      : "En yüksek seri bonusundasın: +2.";
+    const days = [];
+    for (let d = Math.max(1, DAY - 6); d <= DAY; d++) {
+      const g = games[d], onTime = g?.finished && !g.archive;
+      const [mark, kind, label] = onTime && g.won ? ["🔥", "won", "bilindi"]
+        : onTime ? ["✕", "lost", "bilinemedi"]
+        : wallet.restores.includes(d) ? ["🛡️", "saved", "kurtarıldı"]
+        : d === DAY ? ["?", "now", "bugün, henüz bitmedi"] : ["–", "missed", "oynanmadı"];
+      const name = new Date(Date.parse(CFG.START_DATE) + (d - 1) * 864e5).toLocaleDateString("tr-TR", { weekday: "short", timeZone: "UTC" });
+      days.push(el("li", { className: kind, title: `${dateOf(d)}: ${label}` }, el("b", { textContent: mark }), el("small", { textContent: name })));
+      days.at(-1).setAttribute("aria-label", `${name}: ${label}`);
+    }
+    const fact = (value, label) => el("div", {}, el("b", { textContent: value }), el("small", { textContent: label }));
+    const items = [
+      el("div", { className: "streak-hero" + (s.streak ? " lit" : "") },
+        el("span", { className: "flame", textContent: "🔥" }), el("strong", { textContent: s.streak }), el("span", { textContent: "günlük seri" })),
+      el("p", { className: "streak-message", textContent: message }),
+      el("ul", { className: "week" }, ...days),
+      el("div", { className: "streak-facts" }, fact(s.best, "En iyi seri"), fact(s.wins, "Toplam galibiyet"), fact(wallet.restores.length, "Kurtarılan gün")),
+      el("p", { className: "muted", textContent: next }),
+      el("p", { className: "muted", textContent: `Seri, günün bulmacasını gününde bildiğin üst üste günlerdir. Arşiv oyunları sayılmaz. Bir günü kaçırırsan ertesi gün ${RESTORE_COST} altınla kurtarabilirsin.` }),
+    ];
+    if (canRestore()) {
+      const button = el("button", { type: "button", className: "primary", textContent: `Serimi kurtar (${RESTORE_COST} 🪙)`, disabled: balance() < RESTORE_COST });
+      button.addEventListener("click", restoreStreak);
+      items.splice(2, 0, button);
+    }
+    $("streak-body").replaceChildren(...items);
+  }
+  $("streak").addEventListener("click", () => { $("streak").blur(); if (busy) return; renderStreak(); show("streak-dialog"); });
 
   function openShop() { if (busy) return; renderShop(); show("shop"); }
   $("gold").addEventListener("click", () => { $("gold").blur(); openShop(); });
