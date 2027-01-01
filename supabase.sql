@@ -32,11 +32,18 @@ language sql stable set search_path = '' as $$
   select ((now() at time zone 'Europe/Istanbul')::date - date '2026-12-26') + 1
 $$;
 
--- Kelime uzunluğu: ilk 6 harfli günden itibaren bir gün 6, bir gün 5. Tarih config.js (SIX_START) ile aynı olmalı.
+-- Kelime uzunluğu. app.js içindeki lengthOf() ve config.js (SIX_START, SEVEN_START) ile AYNI olmalı.
+-- 2027-01-03'ten itibaren: pazar 7, pazartesi-çarşamba-cuma 6, salı-perşembe-cumartesi 5 harf.
+-- Öncesi: 2026-12-30'dan itibaren bir gün 6, bir gün 5.
 create or replace function public.harfle_length(d int) returns int
 language sql immutable set search_path = '' as $$
-  select case when d >= (date '2026-12-30' - date '2026-12-26') + 1
-               and (d - ((date '2026-12-30' - date '2026-12-26') + 1)) % 2 = 0 then 6 else 5 end
+  select case
+    when date '2026-12-26' + (d - 1) >= date '2027-01-03' then
+      case extract(isodow from date '2026-12-26' + (d - 1))::int
+        when 7 then 7 when 1 then 6 when 3 then 6 when 5 then 6 else 5 end
+    when date '2026-12-26' + (d - 1) >= date '2026-12-30'
+         and ((date '2026-12-26' + (d - 1)) - date '2026-12-30') % 2 = 0 then 6
+    else 5 end
 $$;
 
 -- Tahminler günün uzunluğunda Türkçe harfler olmalı ve eski tahminler değiştirilememeli.
@@ -193,11 +200,12 @@ begin
   return n;
 end $$;
 
--- Puan: tahmin (6..1) + hız bonusu + seri bonusu. app.js içindeki points() ile AYNI olmalı.
-create or replace function public.harfle_points(tries int, secs int, run bigint) returns int
+-- Puan: tahmin (6..1) + uzunluk (6 harf +2, 7 harf +4) + hız + seri. app.js içindeki points() ile AYNI olmalı.
+create or replace function public.harfle_points(tries int, secs int, run bigint, len int) returns int
 language sql immutable set search_path = '' as $$
   select (7 - tries)
-    + case when secs <= 60 then 2 when secs <= 180 then 1 else 0 end
+    + (len - 5) * 2
+    + case when secs <= (len - 4) * 60 then 2 when secs <= (len - 4) * 60 + 120 then 1 else 0 end
     + case when run >= 7 then 2 when run >= 3 then 1 else 0 end
 $$;
 
@@ -224,7 +232,7 @@ language sql stable security definer set search_path = '' as $$
   ),
   scored as (
     select user_id, day, public.harfle_points(tries, seconds,
-             row_number() over (partition by user_id, grp order by day)) as pts
+             row_number() over (partition by user_id, grp order by day), public.harfle_length(day)) as pts
     from wins
   ),
   runs as (
@@ -289,7 +297,7 @@ create or replace view public.player_stats with (security_invoker = true) as
   ),
   scored as (
     select user_id, day, public.harfle_points(tries, seconds,
-             row_number() over (partition by user_id, grp order by day)) as pts
+             row_number() over (partition by user_id, grp order by day), public.harfle_length(day)) as pts
     from wins
   )
   select p.nickname,
@@ -305,3 +313,6 @@ create or replace view public.player_stats with (security_invoker = true) as
     left join scored s on s.user_id = g.user_id and s.day = g.day
   group by p.id, p.nickname;
 revoke all on public.player_stats from anon, authenticated;
+
+-- Eski (uzunluk bilmeyen) puan fonksiyonu artık kullanılmıyor.
+drop function if exists public.harfle_points(int, int, bigint);

@@ -3,7 +3,8 @@
   const CFG = window.HARFLE_CONFIG;
   const ANSWERS = window.HARFLE_ANSWERS;
   const ANSWERS6 = window.HARFLE_ANSWERS6;
-  const VALID = new Set([...window.HARFLE_VALID, ...window.HARFLE_VALID6]);
+  const ANSWERS7 = window.HARFLE_ANSWERS7;
+  const VALID = new Set([...window.HARFLE_VALID, ...window.HARFLE_VALID6, ...window.HARFLE_VALID7]);
   const T = window.T;
   const ROWS = [["Q","W","E","R","T","Y","U","I","O","P","Ğ","Ü"], ["A","S","D","F","G","H","J","K","L","Ş","İ"], ["Z","X","C","V","B","N","M","Ö","Ç","DEL"]];
   const LETTERS = "ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ";
@@ -30,13 +31,24 @@
   const dateFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" });
   const todayNumber = () => Math.round((Date.parse(dateFmt.format(new Date())) - Date.parse(CFG.START_DATE)) / 864e5) + 1;
   const DAY = todayNumber();
-  // SIX_DAY'den itibaren günler sırayla 6 ve 5 harfli. İki liste de kaldığı yerden devam eder.
-  const SIX_DAY = Math.round((Date.parse(CFG.SIX_START) - Date.parse(CFG.START_DATE)) / 864e5) + 1;
-  const isSix = d => d >= SIX_DAY && (d - SIX_DAY) % 2 === 0;
+  // Takvim (supabase.sql içindeki harfle_length ile AYNI olmalı):
+  // SIX_DAY'den itibaren günler sırayla 6 ve 5 harfli. SEVEN_DAY'den itibaren pazarlar 7 harfli;
+  // diğer günlerde pazartesi-çarşamba-cuma 6, salı-perşembe-cumartesi 5 harfli.
+  const dayNo = date => Math.round((Date.parse(date) - Date.parse(CFG.START_DATE)) / 864e5) + 1;
+  const SIX_DAY = dayNo(CFG.SIX_START), SEVEN_DAY = dayNo(CFG.SEVEN_START);
+  const lengthOf = d => {
+    if (d >= SEVEN_DAY) {
+      const weekday = new Date(Date.parse(CFG.START_DATE) + (d - 1) * 864e5).getUTCDay();   // 0 = pazar
+      return weekday === 0 ? 7 : weekday % 2 ? 6 : 5;
+    }
+    return d >= SIX_DAY && (d - SIX_DAY) % 2 === 0 ? 6 : 5;
+  };
+  // Her liste kaldığı yerden devam eder: sıradaki kelime = daha önceki aynı uzunluktaki gün sayısı
   const answerFor = d => {
-    const list = isSix(d) ? ANSWERS6 : ANSWERS;
-    const i = d < SIX_DAY ? d - 1 : isSix(d) ? (d - SIX_DAY) / 2 : SIX_DAY - 1 + (d - SIX_DAY - 1) / 2;
-    return list[((i % list.length) + list.length) % list.length];
+    const length = lengthOf(d), list = { 5: ANSWERS, 6: ANSWERS6, 7: ANSWERS7 }[length];
+    let i = 0;
+    for (let k = 1; k < d; k++) if (lengthOf(k) === length) i++;
+    return list[i % list.length];
   };
   const dateOf = (d, options = { day: "2-digit", month: "2-digit", year: "numeric" }) =>
     new Date(Date.parse(CFG.START_DATE) + (d - 1) * 864e5).toLocaleDateString("tr-TR", { timeZone: "UTC", ...options });
@@ -166,10 +178,11 @@
     key.setAttribute("aria-label", `${letter}, ${NAMES[state]}`);
   }
 
-  // Satırdaki kutu sayısını günün kelimesine göre ayarlar (5 ya da 6)
+  // Satırdaki kutu sayısını günün kelimesine göre ayarlar (5, 6 ya da 7)
   function fitGrid() {
     const n = answer.length;
     document.documentElement.classList.toggle("six", n === 6);
+    document.documentElement.classList.toggle("seven", n === 7);
     lines.forEach((line, r) => {
       if (line.children.length === n) return;
       line.replaceChildren(...Array.from({ length: n }, (_, c) => {
@@ -429,11 +442,15 @@
   }
 
   // ---------- Puan (supabase.sql içindeki harfle_points ile AYNI olmalı) ----------
-  function points(g, run) {
+  // Uzun kelime daha çok puan kazandırır ve hız bonusu için daha çok süre tanır.
+  const LENGTH_BONUS = { 5: 0, 6: 2, 7: 4 };
+  function points(g, run, length) {
     const base = 7 - g.guesses.length;
-    const speed = !Number.isFinite(g.seconds) ? 0 : g.seconds <= 60 ? 2 : g.seconds <= 180 ? 1 : 0;
+    const extra = LENGTH_BONUS[length];
+    const fast = (length - 4) * 60;             // 5 harf: 1 dk, 6 harf: 2 dk, 7 harf: 3 dk
+    const speed = !Number.isFinite(g.seconds) ? 0 : g.seconds <= fast ? 2 : g.seconds <= fast + 120 ? 1 : 0;
     const streak = run >= 7 ? 2 : run >= 3 ? 1 : 0;
-    return { base, speed, streak, total: base + speed + streak };
+    return { base, extra, speed, streak, total: base + extra + speed + streak };
   }
 
   // ---------- İstatistik ----------
@@ -447,13 +464,16 @@
     const weekStart = DAY - (new Date(dateFmt.format(new Date())).getUTCDay() + 6) % 7;
     let week = 0;
     const dist = [0, 0, 0, 0, 0, 0];
+    const byLength = Object.fromEntries([5, 6, 7].map(n => [n, { games: [], points: 0 }]));
+    done.forEach(([d, g]) => byLength[lengthOf(d)].games.push(g));
     let wins = 0, run = 0, best = 0, prev = null, total = 0, todayPoints = null;
     for (const [d, g] of done) {
       if (g.won) {
         wins++; dist[g.guesses.length - 1]++;
         run = prev !== null && afterRestores(prev) === d ? run + 1 : 1; prev = d;
         best = Math.max(best, run);
-        const p = points(g, run);
+        const p = points(g, run, lengthOf(d));
+        byLength[lengthOf(d)].points += p.total;
         total += p.total;
         if (d === DAY) todayPoints = p;
         if (d >= weekStart) week += p.total;
@@ -471,8 +491,21 @@
     const openers = {};
     done.forEach(([, g]) => openers[g.guesses[0]] = (openers[g.guesses[0]] || 0) + 1);
     const opener = Object.entries(openers).sort((a, b) => b[1] - a[1])[0];
+    // 5, 6 ve 7 harfli kelimeler için ayrı ayrı sayılar
+    const lengths = Object.fromEntries(Object.entries(byLength).map(([n, { games: list, points: earned }]) => {
+      const won = list.filter(g => g.won), secs = won.map(g => g.seconds).filter(Number.isFinite);
+      return [n, {
+        played: list.length,
+        pct: list.length ? "%" + Math.round(won.length * 100 / list.length) : "–",
+        average: won.length ? (sum(won.map(g => g.guesses.length)) / won.length).toLocaleString("tr-TR", { maximumFractionDigits: 2 }) : "–",
+        avgTime: secs.length ? duration(Math.round(sum(secs) / secs.length)) : "–",
+        bestTime: secs.length ? duration(Math.min(...secs)) : "–",
+        points: earned,
+        dist: [1, 2, 3, 4, 5, 6].map(i => won.filter(g => g.guesses.length === i).length)
+      }];
+    }));
     return {
-      waste, played: done.length, pct: done.length ? Math.round(wins * 100 / done.length) : 0, streak, best, dist,
+      lengths, waste, played: done.length, pct: done.length ? Math.round(wins * 100 / done.length) : 0, streak, best, dist,
       average: solved.length ? (sum(solved.map(g => g.guesses.length)) / solved.length).toLocaleString("tr-TR", { maximumFractionDigits: 2 }) : "–",
       points: total, todayPoints, week, wins, losses: done.length - wins,
       averagePoints: done.length ? (total / done.length).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) : "–",
@@ -485,6 +518,33 @@
   const duration = s => s < 60 ? T("istatistik.saniye", { s })
     : s < 3600 ? T("istatistik.dakika", { d: s / 60 | 0, s: s % 60 })
     : T("istatistik.saat", { sa: s / 3600 | 0, d: s % 3600 / 60 | 0 });
+
+  let distLength = "all";                       // tahmin dağılımında seçili uzunluk
+  function renderDist(s, g) {
+    const dist = distLength === "all" ? s.dist : s.lengths[distLength].dist;
+    const max = Math.max(1, ...dist);
+    const shown = g.won && !g.archive && (distLength === "all" || +distLength === answer.length);
+    $("dist").replaceChildren(...dist.map((n, i) => {
+      const bar = el("div", { className: "bar" + (shown && g.guesses.length === i + 1 ? " now" : ""), textContent: n });
+      bar.style.width = `${Math.max(8, n * 90 / max)}%`;
+      bar.style.animationDelay = `${i * 60}ms`;
+      return el("div", { className: "bar-row" }, el("span", { textContent: i + 1 }), bar);
+    }));
+    document.querySelectorAll("#dist-tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.len === distLength));
+  }
+  document.querySelectorAll("#dist-tabs button").forEach(b => b.addEventListener("click", () => {
+    distLength = b.dataset.len;
+    renderDist(stats(), game());
+  }));
+
+  function renderLengths(s) {
+    const head = el("tr", {}, el("th"), ...[5, 6, 7].map(n => el("th", { textContent: T("istatistik.harfSutunu", { uzunluk: n }) })));
+    const rows = [["oynanan", "played"], ["kazanmaOrani", "pct"], ["ortalamaTahmin", "average"],
+      ["ortalamaSure", "avgTime"], ["enHizli", "bestTime"], ["puan", "points"]].map(([label, key]) =>
+      el("tr", {}, el("th", { scope: "row", textContent: T("istatistik." + label) }),
+        ...[5, 6, 7].map(n => el("td", { textContent: s.lengths[n][key] }))));
+    $("lengths").replaceChildren(el("thead", {}, head), el("tbody", {}, ...rows));
+  }
 
   function renderStats() {
     const s = stats(), g = game();
@@ -501,16 +561,11 @@
     $("ring-value").textContent = "%" + s.pct;
     countUp($("ring-value"), s.pct, "%");
     $("ring-label").textContent = T("istatistik.kazanma", { galibiyet: s.wins, maglubiyet: s.losses });
-    const max = Math.max(1, ...s.dist);
-    $("dist").replaceChildren(...s.dist.map((n, i) => {
-      const bar = el("div", { className: "bar" + (g.won && !g.archive && g.guesses.length === i + 1 ? " now" : ""), textContent: n });
-      bar.style.width = `${Math.max(8, n * 90 / max)}%`;
-      bar.style.animationDelay = `${i * 60}ms`;
-      return el("div", { className: "bar-row" }, el("span", { textContent: i + 1 }), bar);
-    }));
+    renderDist(s, g);
+    renderLengths(s);
     $("details").replaceChildren(...[
       ["🪙", T("istatistik.altin"), balance()],
-      ["✨", T("istatistik.bugunkuPuan"), s.todayPoints ? s.todayPoints.total : "–", s.todayPoints && T("istatistik.puanDokumu", { tahmin: s.todayPoints.base, hiz: s.todayPoints.speed, seri: s.todayPoints.streak })],
+      ["✨", T("istatistik.bugunkuPuan"), s.todayPoints ? s.todayPoints.total : "–", s.todayPoints && T("istatistik.puanDokumu", { tahmin: s.todayPoints.base, uzunluk: s.todayPoints.extra, hiz: s.todayPoints.speed, seri: s.todayPoints.streak })],
       ["📅", T("istatistik.haftalikPuan"), s.week], ["📈", T("istatistik.oyunBasinaPuan"), s.averagePoints], ["🎯", T("istatistik.ortalamaTahmin"), s.average],
       ["⏱️", T("istatistik.ortalamaSure"), s.avgTime], ["⚡", T("istatistik.enHizli"), s.bestTime],
       ["🕒", T("istatistik.buOyunSuresi"), g.finished && Number.isFinite(g.seconds) ? duration(g.seconds) : "–"],
@@ -664,7 +719,9 @@
         } else if (g?.guesses.length) { cell.classList.add("present"); cell.append(el("small", { textContent: "…" })); status = T("arsiv.yarim"); }
         else cell.classList.add("playable");
         if (d === DAY) cell.classList.add("today");
-        if (isSix(d)) { cell.classList.add("six"); status += ", " + T("arsiv.altiHarfli"); }
+        const length = lengthOf(d);
+        if (length === 6) { cell.classList.add("six"); status += ", " + T("arsiv.altiHarfli"); }
+        if (length === 7) { cell.classList.add("seven"); status += ", " + T("arsiv.yediHarfli"); }
         cell.setAttribute("aria-label", T("arsiv.gunEtiketi", { tarih: dateOf(d), durum: status }));
         cell.onclick = () => openDay(d);
       }
@@ -1089,7 +1146,7 @@
   const HEADS = { week: scoreHeads, streak: [T("siralama.seriSutunu"), T("siralama.enIyi")], all: scoreHeads };
   async function loadBoard(kind) {
     boardKind = kind;
-    document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.kind === kind));
+    document.querySelectorAll("#board-dialog .tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.kind === kind));
     const box = $("board"), say = text => box.replaceChildren(el("p", { textContent: text }));
     if (!db) return say(T("siralama.kullanilamiyor"));
     say(T("siralama.yukleniyor"));
@@ -1109,7 +1166,7 @@
     if (kind !== "streak") box.append(el("p", { className: "muted", textContent: T("siralama.puanAciklama") }));
     box.append(el("p", { className: "muted", textContent: T(user ? "siralama.kayitsiz" : "siralama.girisYap") }));
   }
-  document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => loadBoard(b.dataset.kind)));
+  document.querySelectorAll("#board-dialog .tabs button").forEach(b => b.addEventListener("click", () => loadBoard(b.dataset.kind)));
 
   // ---------- Başlat ----------
   history.replaceState(null, "");

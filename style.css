@@ -28,6 +28,8 @@ main { flex: 1; display: flex; align-items: center; justify-content: center; pos
 .line { display: grid; grid-template-columns: repeat(5, var(--tile)); gap: 6px; }
 html.six { --tile: min(58px, 13.6vw, calc((100dvh - 388px) / 6.4)); }
 html.six .line { grid-template-columns: repeat(6, var(--tile)); }
+html.seven { --tile: min(50px, 11.8vw, calc((100dvh - 388px) / 6.4)); }
+html.seven .line { grid-template-columns: repeat(7, var(--tile)); }
 .tile {
   height: var(--tile); display: grid; place-items: center; position: relative;
   border: 2px solid var(--line); border-radius: 10px; background: var(--card);
@@ -148,6 +150,7 @@ body.home #home { display: flex; flex-direction: column; justify-content: safe c
 #calendar small { font-size: 9px; }
 #calendar button { position: relative; }
 #calendar .six::after { content: "6"; position: absolute; top: 1px; right: 3px; font-size: 9px; font-weight: 800; opacity: .7; }
+#calendar .seven::after { content: "7"; position: absolute; top: 1px; right: 3px; font-size: 9px; font-weight: 800; opacity: .7; }
 #calendar .playable { border-color: var(--line); }
 #calendar .correct, #calendar .present, #calendar .absent { background: var(--c); border-color: var(--c); color: #fff; }
 #calendar .late { border: 2px dashed #fff; }
@@ -277,6 +280,13 @@ body.doc { display: block; height: auto; min-height: 100dvh; overflow: auto; }
 @media (max-width: 400px) { footer { font-size: 10.5px; padding-left: 2px; padding-right: 2px; } footer > * { padding: 0 4px; } }
 @media (prefers-reduced-motion: reduce) { .lit .flame { animation: none; } }
 
+/* Kelime uzunluğuna göre tablo */
+#lengths { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+#lengths th:first-child { width: 28%; }
+#lengths th, #lengths td { padding: 8px 3px; text-align: center; vertical-align: middle; }
+#lengths th[scope="row"] { text-align: left; }
+#lengths td { font-weight: 800; }
+#lengths tbody tr:last-child > * { border-bottom: 0; }
 /* Sürüm notları */
 #changelog-list { list-style: none; padding: 0; }
 #changelog-list > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
@@ -291,6 +301,7 @@ body.doc { display: block; height: auto; min-height: 100dvh; overflow: auto; }
   main { container-type: size; }
   #grid { --tile: min(62px, (100cqw - 44px) / 5, (100cqh - 38px) / 6); }
   html.six #grid { --tile: min(60px, (100cqw - 50px) / 6, (100cqh - 38px) / 6); }
+  html.seven #grid { --tile: min(58px, (100cqw - 56px) / 7, (100cqh - 38px) / 6); }
 }
 /* Kısa ekranlar (ör. alt gezinme tuşlu telefonlar): klavye dışındaki boşlukları kıs */
 @media (max-height: 700px) {

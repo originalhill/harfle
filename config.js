@@ -18,5 +18,6 @@ window.HARFLE_CONFIG = {
 
   // 6 harfli kelimelerin ilk günü. Bu günden itibaren bir gün 6, bir gün 5 harf.
   // supabase.sql içindeki tarihle AYNI olmalı.
-  SIX_START: "2026-12-30"
+  SIX_START: "2026-12-30",
+  SEVEN_START: "2027-01-03",                  // bu günden itibaren pazarları 7 harf (supabase.sql ile AYNI)
 };

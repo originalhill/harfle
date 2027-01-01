@@ -61,11 +61,11 @@ window.HARFLE_TEXT = {
   // "Nasıl oynanır?" penceresi. Örnek kelimeler KALEM (K yeşil), DENİZ (E sarı), BULUT (T kırmızı).
   yardim: {
     baslik: "Nasıl oynanır?",
-    giris: "<b>Gizli kelimeyi bul!</b> <b>6 hakkın</b> var.<br><br>1. Bir kelime yaz.<br>2. <b>HARFLE</b> düğmesine bas.<br>3. Renklere bak ve yeniden dene.<br><br>Bir gün kelime 5 harfli, ertesi gün 6 harfli. Uydurma kelime yazamazsın.",
+    giris: "<b>Gizli kelimeyi bul!</b> <b>6 hakkın</b> var.<br><br>1. Bir kelime yaz.<br>2. <b>HARFLE</b> düğmesine bas.<br>3. Renklere bak ve yeniden dene.<br><br><b>Salı, perşembe, cumartesi:</b> 5 harf.<br><b>Pazartesi, çarşamba, cuma:</b> 6 harf.<br><b>Pazar:</b> 7 harf.<br><br> Uydurma kelime yazamazsın.",
     yesil: "<b>Yeşil:</b> K harfi kelimede var. Yeri de doğru!",
     sari: "<b>Sarı:</b> E harfi kelimede var ama yeri yanlış. Başka kutuda dene.",
     kirmizi: "<b>Kırmızı:</b> T harfi kelimede yok.",
-    puan: "<b>Puan</b><br>Kelimeyi ne kadar çabuk bulursan o kadar çok puan alırsın. İlk denemede 6 puan, son denemede 1 puan.<br><br><b>Hızlı ol, fazla puan al</b><br>1 dakikadan kısa sürede bulursan +2.<br>3 dakikadan kısa sürede bulursan +1.<br><br><b>Seri</b><br>Her gün kelimeyi bulursan serin büyür. 3. günden sonra her gün +1, 7. günden sonra her gün +2 puan alırsın.",
+    puan: "<b>Puan</b><br>Kelimeyi bulursan puan alırsın. Ne kadar az denersen o kadar çok puan: ilk denemede 6, son denemede 1.<br><br><b>Uzun kelime, fazla puan</b><br>6 harfli kelime: +2.<br>7 harfli kelime: +4.<br><br><b>Hızlı ol, fazla puan al</b><br>5 harf: 1 dakikadan hızlıysan +2, 3 dakikadan hızlıysan +1.<br>6 harf: 2 dakikadan hızlıysan +2, 4 dakikadan hızlıysan +1.<br>7 harf: 3 dakikadan hızlıysan +2, 5 dakikadan hızlıysan +1.<br><br><b>Seri</b><br>Her gün kelimeyi bulursan serin büyür. 3. günden itibaren her gün +1, 7. günden itibaren her gün +2 puan alırsın.",
     altin: "<b>Altın 🪙</b><br>Kelimeyi ilk denemelerde bulursan altın kazanırsın. Altınla <b>ipucu</b> alabilir ya da <b>serini kurtarabilirsin</b>. Merak ediyorsan yukarıdaki altın sayına dokun.",
     arsiv: "<b>Eski kelimeler</b><br>Logoya dokun, sonra <b>Arşiv</b>'e bas. Eski günlerin kelimelerini de oynayabilirsin. Ama bunlar puan, altın ve seri kazandırmaz.",
     anlam: "<b>Kelimenin anlamı</b><br>Yazdığın bir kelimeye dokun, ne demek olduğunu gör.",
@@ -110,8 +110,9 @@ window.HARFLE_TEXT = {
     bilinemedi: "bilinemedi",
     yarim: "yarım kaldı",
     altiHarfli: "6 harfli",
+    yediHarfli: "7 harfli",
     gunEtiketi: "{tarih}, {durum}",
-    aciklama: "Yeşil: bildin · Kırmızı: bilemedin · Sarı: yarım · Kesik çizgi: sonradan çözüldü · <b>6</b>: 6 harfli gün.<br>Arşiv oyunları seriye, puana ve sıralamaya sayılmaz."
+    aciklama: "Yeşil: bildin · Kırmızı: bilemedin · Sarı: yarım · Kesik çizgi: sonradan çözüldü · Köşedeki <b>6</b> ya da <b>7</b>: kelimede kaç harf var.<br>Arşiv oyunları seriye, puana ve sıralamaya sayılmaz."
   },
 
   istatistik: {
@@ -131,7 +132,15 @@ window.HARFLE_TEXT = {
     son30Aciklama: "Yeşil: bildin (sayı = tahmin) · Kırmızı: bilemedin · Boş: oynamadın",
     altin: "Altın",
     bugunkuPuan: "Bugünkü puan",
-    puanDokumu: "tahmin {tahmin} + hız {hiz} + seri {seri}",
+    puanDokumu: "tahmin {tahmin} + uzunluk {uzunluk} + hız {hiz} + seri {seri}",
+    hepsi: "Hepsi",                                       // kisa
+    harf5: "5 harf",                                      // kisa
+    harf6: "6 harf",                                      // kisa
+    harf7: "7 harf",                                      // kisa
+    harfSutunu: "{uzunluk} harf",                         // kisa
+    uzunlukBaslik: "Harf sayısına göre",
+    kazanmaOrani: "Kazanma",                              // kisa
+    puan: "Puan",                                         // kisa
     haftalikPuan: "Bu haftaki puan",
     oyunBasinaPuan: "Oyun başına puan",
     ortalamaTahmin: "Ortalama tahmin",
@@ -198,7 +207,7 @@ window.HARFLE_TEXT = {
     ipucuAciklama: "Takıldın mı? İpucu al. Kelimede olan bir harf klavyede sarı olur. Her oyunda bir kez alabilirsin.",
     ipucuAl: "İpucu al",                                  // kisa
     hepsiBulundu: "Kelimedeki bütün harfleri buldun. Şimdi doğru sıraya diz!",
-    kurallar: "<b>Altın nasıl kazanılır?</b><br>Bugünün kelimesini ne kadar çabuk bulursan o kadar çok altın alırsın.<br><br><b>5 harfli kelime</b><br>1. denemede bulursan: 3 🪙<br>2. denemede bulursan: 2 🪙<br>3. denemede bulursan: 1 🪙<br><br><b>6 harfli kelime</b><br>1. denemede bulursan: 4 🪙<br>2. denemede bulursan: 3 🪙<br>3. denemede bulursan: 2 🪙<br>4. denemede bulursan: 1 🪙<br><br>Daha geç bulursan altın yok. Eski kelimeler de altın vermez.<br><br><b>Altınla ne yapılır?</b><br><b>İpucu (2 🪙):</b> Kelimedeki bir harfi gösterir.<br><b>Seri kurtarma (5 🪙):</b> Bir gün oynamayı unutursan, ertesi gün serini geri getirir.",
+    kurallar: "<b>Altın nasıl kazanılır?</b><br>Bugünün kelimesini ne kadar az denemede bulursan o kadar çok altın alırsın.<br><br><b>5 harfli kelime</b><br>1. denemede bulursan: 3 🪙<br>2. denemede bulursan: 2 🪙<br>3. denemede bulursan: 1 🪙<br><br><b>6 harfli kelime</b><br>1. denemede bulursan: 4 🪙<br>2. denemede bulursan: 3 🪙<br>3. denemede bulursan: 2 🪙<br>4. denemede bulursan: 1 🪙<br><br><b>7 harfli kelime (pazar)</b><br>1. denemede bulursan: 5 🪙<br>2. denemede bulursan: 4 🪙<br>3. denemede bulursan: 3 🪙<br>4. denemede bulursan: 2 🪙<br>5. denemede bulursan: 1 🪙<br><br>Daha geç bulursan altın yok. Eski kelimeler de altın vermez.<br><br><b>Altınla ne yapılır?</b><br><b>İpucu (2 🪙):</b> Kelimedeki bir harfi gösterir.<br><b>Seri kurtarma (5 🪙):</b> Bir gün oynamayı unutursan, ertesi gün serini geri getirir.",
     kazanilan: "+{sayi} 🪙",
     ipucuAlinamadi: "İpucu alınamadı. Lütfen tekrar dene.",
     ipucuSonucu: "İpucu: kelimede {harf} harfi var",
@@ -228,7 +237,7 @@ window.HARFLE_TEXT = {
     enIyi: "En iyi",
     bos: "Henüz kimse yok. İlk sen ol!",
     haftaSifirlanir: "Hafta pazartesi 00.00'da (İstanbul saati) sıfırlanır.",
-    puanAciklama: "Puan: tahmin (6–1) + hız bonusu (en fazla 2) + seri bonusu (en fazla 2).",
+    puanAciklama: "Puan: tahmin (6–1) + uzun kelime (6 harf +2, 7 harf +4) + hız (en fazla 2) + seri (en fazla 2).",
     kayitsiz: "Kayıt olmadan oynanan oyunlar sıralamaya dahil edilmez.",
     girisYap: "Sıralamaya girmek için giriş yap."
   },
@@ -351,6 +360,7 @@ window.HARFLE_TEXT = {
   // Yeni özellik ortadaki sayıyı (1.9.3 → 1.10.0), küçük düzeltme sondakini (1.9.3 → 1.9.4) artırır.
   // Yeni satır EN ÜSTE eklenir; HTML dosyalarındaki ?v= değerleri de güncellenir.
   surumNotlari: [
+    ["1.10.0", "2027-01-01", ["Pazar günleri artık 7 harfli kelime: ilk denemede bilene 5 altın.", "6 harfli kelimeler +2, 7 harfli kelimeler +4 puan kazandırıyor.", "Uzun kelimelerde hız bonusu için daha çok süre var.", "İstatistiklerde 5, 6 ve 7 harfli kelimeler ayrı ayrı görünüyor."]],
     ["1.9.5", "2027-01-01", ["\"Nasıl oynanır?\" ve altın sayfaları daha sade bir dille yeniden yazıldı."]],
     ["1.9.4", "2027-01-01", ["Perde arkası: oyundaki bütün yazılar tek bir dosyada toplandı."]],
     ["1.9.3", "2027-01-01", ["Altın simgesi için emoji yerine özel bir çizim kullanılıyor.", "iPhone'da gümüş görünen para artık her cihazda altın renginde."]],

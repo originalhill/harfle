@@ -17,7 +17,7 @@
   <link rel="icon" href="favicon.png">
   <link rel="apple-touch-icon" href="favicon.png">
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=1.9.5">
+  <link rel="stylesheet" href="style.css?v=1.10.0">
 </head>
 <body>
   <header>
@@ -72,7 +72,17 @@
       </div>
       <div class="card">
         <h3 data-t="istatistik.dagilim"></h3>
+        <div class="tabs" id="dist-tabs" role="tablist">
+          <button type="button" role="tab" data-len="all" data-t="istatistik.hepsi"></button>
+          <button type="button" role="tab" data-len="5" data-t="istatistik.harf5"></button>
+          <button type="button" role="tab" data-len="6" data-t="istatistik.harf6"></button>
+          <button type="button" role="tab" data-len="7" data-t="istatistik.harf7"></button>
+        </div>
         <div id="dist"></div>
+      </div>
+      <div class="card">
+        <h3 data-t="istatistik.uzunlukBaslik"></h3>
+        <table id="lengths"></table>
       </div>
       <h3 data-t="istatistik.ayrintilar"></h3>
       <div id="details"></div>
@@ -183,13 +193,14 @@
     </form>
   </dialog>
 
-  <script src="metinler.js?v=1.9.5"></script>
-  <script src="metin-yukle.js?v=1.9.5"></script>
-  <script src="config.js?v=1.9.5"></script>
-  <script src="words.js?v=1.9.5"></script>
-  <script src="words6.js?v=1.9.5"></script>
-  <script src="newyear.js?v=1.9.5"></script>
-  <script src="app.js?v=1.9.5"></script>
+  <script src="metinler.js?v=1.10.0"></script>
+  <script src="metin-yukle.js?v=1.10.0"></script>
+  <script src="config.js?v=1.10.0"></script>
+  <script src="words.js?v=1.10.0"></script>
+  <script src="words6.js?v=1.10.0"></script>
+  <script src="words7.js?v=1.10.0"></script>
+  <script src="newyear.js?v=1.10.0"></script>
+  <script src="app.js?v=1.10.0"></script>
   <script src="https://accounts.google.com/gsi/client?hl=tr" async onload="Harfle.initGoogle()"></script>
   <!-- Supabase sonradan yüklenir; ulaşılamazsa oyun yine çalışır. -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" async onload="Harfle.initCloud()"></script>
