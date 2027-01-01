@@ -1,6 +1,7 @@
 // Sürüm geçmişi, en yeni üstte. İlk commit 0.0; her commit sürümü 0.1 artırır.
 // Yeni bir değişiklikte EN ÜSTE bir satır ekleyin ve index/gizlilik/cerezler içindeki ?v= değerlerini güncelleyin.
 window.HARFLE_CHANGELOG = [
+  ["3.2", "2027-01-01", "Altın simgesi artık iPhone dahil her cihazda altın renginde."],
   ["3.1", "2027-01-01", "Sayfanın altına sürüm numarası ve sürüm notları eklendi."],
   ["3.0", "2027-01-01", "Güncellemelerden sonra eski dosyaların karışmasına yol açan önbellek sorunu giderildi."],
   ["2.9", "2027-01-01", "Üst çubuğa hareketli seri alevi ve seri ayrıntıları eklendi."],

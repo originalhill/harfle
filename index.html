@@ -17,7 +17,7 @@
   <link rel="icon" href="favicon.png">
   <link rel="apple-touch-icon" href="favicon.png">
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=3.1">
+  <link rel="stylesheet" href="style.css?v=3.2">
 </head>
 <body>
   <header>
@@ -31,7 +31,7 @@
       <button class="icon" data-open="board-dialog" aria-label="Sıralama" title="Sıralama">🏆</button>
     </div>
   </header>
-  <p class="sub"><span id="daylabel">Günlük kelime oyunu</span><button type="button" id="streak" aria-label="Seri"><span class="flame" aria-hidden="true">🔥</span> <b id="streak-count">0</b></button><button type="button" id="gold" aria-label="Altın" title="Altın">🪙 0</button><button id="account" class="link" hidden></button></p>
+  <p class="sub"><span id="daylabel">Günlük kelime oyunu</span><button type="button" id="streak" aria-label="Seri"><span class="flame" aria-hidden="true">🔥</span> <b id="streak-count">0</b></button><button type="button" id="gold" aria-label="Altın" title="Altın"><em class="coin"></em> 0</button><button id="account" class="link" hidden></button></p>
 
   <div id="toast" role="status" aria-live="polite"></div>
   <main>
@@ -105,7 +105,7 @@
     <p><b>Puan:</b> 1. tahminde 6, 6. tahminde 1 puan.<br>
       <b>Hız bonusu:</b> 1 dakika içinde +2, 3 dakika içinde +1.<br>
       <b>Seri bonusu:</b> üst üste 3. galibiyetten itibaren +1, 7. galibiyetten itibaren +2.</p>
-    <p><b>Altın 🪙:</b> günün bulmacasını ilk tahminlerde bilirsen kazanırsın (5 harfte 3-2-1, 6 harfte 4-3-2-1). 2 altınla bir <b>ipucu</b> alabilir, dünü kaçırdıysan 5 altınla <b>serini kurtarabilirsin</b>.</p>
+    <p><b>Altın <em class="coin" role="img" aria-label="altın"></em>:</b> günün bulmacasını ilk tahminlerde bilirsen kazanırsın (5 harfte 3-2-1, 6 harfte 4-3-2-1). 2 altınla bir <b>ipucu</b> alabilir, dünü kaçırdıysan 5 altınla <b>serini kurtarabilirsin</b>.</p>
     <p><b>Arşiv:</b> ana sayfadan geçmiş bulmacaları çözebilirsin (ana sayfa için logoya dokun). Bunlar seriye, puana ve sıralamaya sayılmaz.</p>
     <p>Girdiğin bir kelimenin <b>anlamını</b> görmek için üstüne dokun.</p>
     <p class="muted">I ile İ, O ile Ö gibi harfler birbirinden farklıdır. Şapkalı harfler şapkasız yazılır (kâğıt → KAĞIT). Her gün İstanbul saatiyle 00.00'da yeni kelime gelir.</p>
@@ -185,12 +185,12 @@
     </form>
   </dialog>
 
-  <script src="config.js?v=3.1"></script>
-  <script src="words.js?v=3.1"></script>
-  <script src="words6.js?v=3.1"></script>
-  <script src="changelog.js?v=3.1"></script>
-  <script src="newyear.js?v=3.1"></script>
-  <script src="app.js?v=3.1"></script>
+  <script src="config.js?v=3.2"></script>
+  <script src="words.js?v=3.2"></script>
+  <script src="words6.js?v=3.2"></script>
+  <script src="changelog.js?v=3.2"></script>
+  <script src="newyear.js?v=3.2"></script>
+  <script src="app.js?v=3.2"></script>
   <script src="https://accounts.google.com/gsi/client?hl=tr" async onload="Harfle.initGoogle()"></script>
   <!-- Supabase sonradan yüklenir; ulaşılamazsa oyun yine çalışır. -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" async onload="Harfle.initCloud()"></script>

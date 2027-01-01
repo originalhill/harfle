@@ -21,6 +21,10 @@
     return node;
   };
 
+  // Metindeki 🪙 yerine kendi altın paramızı çizer (iPhone bu emojiyi gümüş gösteriyor).
+  const coins = text => String(text).split("🪙").flatMap((part, i) =>
+    i ? [el("em", { className: "coin", role: "img", ariaLabel: "altın" }), part] : [part]);
+
   // ---------- Tarih (İstanbul) ----------
   const dateFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" });
   const todayNumber = () => Math.round((Date.parse(dateFmt.format(new Date())) - Date.parse(CFG.START_DATE)) / 864e5) + 1;
@@ -202,7 +206,7 @@
     const { guesses, finished } = game();
     keys.ENTER.disabled = finished;
     $("hint-btn").hidden = finished || day !== DAY;
-    $("gold").textContent = `🪙 ${balance()}`;
+    $("gold").replaceChildren(...coins(`🪙 ${balance()}`));
     const { streak } = stats();
     $("streak-count").textContent = streak;
     $("streak").classList.toggle("lit", streak > 0);
@@ -275,7 +279,7 @@
   let toastTimer;
   function toast(msg, ms = 1800) {
     const t = $("toast");
-    t.textContent = msg; t.classList.add("show");
+    t.replaceChildren(...coins(msg)); t.classList.add("show");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove("show"), ms);
   }
@@ -512,7 +516,7 @@
       ["🔁", "Başka yerde tekrar kullanılan kırmızı harf", s.waste.moved],
       ["🧩", "Bu oyunda (sarı / kırmızı / başka yerde)", g.finished ? Object.values(repeats(g.guesses, answer)).join(" / ") : "–"]
     ].map(([icon, label, value, note], i) => {
-      const card = el("div", { className: "fact" }, el("i", { textContent: icon }), el("b", { textContent: value }), el("span", { textContent: label }));
+      const card = el("div", { className: "fact" }, el("i", {}, ...coins(icon)), el("b", { textContent: value }), el("span", { textContent: label }));
       if (note) card.append(el("small", { textContent: note }));
       card.style.animationDelay = `${250 + i * 50}ms`;
       return card;
@@ -1003,8 +1007,8 @@
   }
 
   function renderShop() {
-    const gold = balance(), items = [el("p", { className: "gold-total", textContent: `🪙 ${gold} altının var` })];
-    const buy = (label, cost, onclick) => Object.assign(el("button", { type: "button", className: "primary", textContent: `${label} (${cost} 🪙)`, disabled: gold < cost }), { onclick });
+    const gold = balance(), items = [el("p", { className: "gold-total" }, ...coins(`🪙 ${gold} altının var`))];
+    const buy = (label, cost, onclick) => Object.assign(el("button", { type: "button", className: "primary", disabled: gold < cost }, ...coins(`${label} (${cost} 🪙)`)), { onclick });
     if (canRestore()) items.push(el("p", { textContent: "Dünü kaçırdın. Serin bugün bitmeden kurtarılabilir." }), buy("Serimi kurtar", RESTORE_COST, restoreStreak));
     if (day === DAY && !game().finished) {
       if (wallet.hints[DAY]) items.push(el("p", { textContent: `Bugünkü ipucun: ${wallet.hints[DAY]}` }));
@@ -1048,7 +1052,7 @@
       el("p", { className: "muted", textContent: `Seri, günün bulmacasını gününde bildiğin üst üste günlerdir. Arşiv oyunları sayılmaz. Bir günü kaçırırsan ertesi gün ${RESTORE_COST} altınla kurtarabilirsin.` }),
     ];
     if (canRestore()) {
-      const button = el("button", { type: "button", className: "primary", textContent: `Serimi kurtar (${RESTORE_COST} 🪙)`, disabled: balance() < RESTORE_COST });
+      const button = el("button", { type: "button", className: "primary", disabled: balance() < RESTORE_COST }, ...coins(`Serimi kurtar (${RESTORE_COST} 🪙)`));
       button.addEventListener("click", restoreStreak);
       items.splice(2, 0, button);
     }

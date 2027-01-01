@@ -280,6 +280,9 @@ body.doc { display: block; height: auto; min-height: 100dvh; overflow: auto; }
 #changelog-list small { color: var(--muted); }
 #changelog-list p { width: 100%; margin: 0; }
 
+/* Altın para: emoji yerine çizim, her cihazda aynı renk */
+.coin { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -.22em; border-radius: 50%; font-style: normal; background: radial-gradient(circle at 35% 30%, #fff6c2, #ffcc33 45%, #e09a00); box-shadow: inset 0 0 0 .1em #b97a00, inset 0 0 0 .22em #ffe27a, inset 0 0 0 .29em #c98a00; }
+
 /* Kutular, başlık ile klavye arasında kalan alanı doldurur */
 @supports (height: 1cqh) {
   main { container-type: size; }
