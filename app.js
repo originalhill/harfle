@@ -1018,7 +1018,7 @@
       else if (unknownLetters().length) items.push(el("p", { textContent: T("altin.ipucuAciklama") }), buy(T("altin.ipucuAl"), HINT_COST, buyHint));
       else items.push(el("p", { textContent: T("altin.hepsiBulundu") }));
     }
-    items.push(el("p", { className: "muted", textContent: T("altin.kurallar") }));
+    items.push(el("p", { className: "rules", innerHTML: T("altin.kurallar").replaceAll("🪙", `<em class="coin" role="img" aria-label="${T("genel.altin")}"></em>`) }));
     $("shop-body").replaceChildren(...items);
   }
 

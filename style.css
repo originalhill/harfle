@@ -272,6 +272,7 @@ body.doc { display: block; height: auto; min-height: 100dvh; overflow: auto; }
 .streak-facts b { font-size: 22px; }
 .streak-facts small { font-size: 11px; color: var(--muted); }
 #streak-body .primary { width: 100%; margin-bottom: 6px; }
+#shop .rules { border-top: 1px solid var(--line); padding-top: 12px; line-height: 1.6; }
 /* Dar ekranda footer tek satırda kalsın */
 @media (max-width: 400px) { footer { font-size: 10.5px; padding-left: 2px; padding-right: 2px; } footer > * { padding: 0 4px; } }
 @media (prefers-reduced-motion: reduce) { .lit .flame { animation: none; } }

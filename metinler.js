@@ -58,18 +58,18 @@ window.HARFLE_TEXT = {
     dogruKelime: "Doğru kelime: {kelime}"
   },
 
-  // "Nasıl oynanır?" penceresi. Örnek kelimeler KALEM (K yeşil), DENİZ (E sarı), BULUT (ikinci U kırmızı).
+  // "Nasıl oynanır?" penceresi. Örnek kelimeler KALEM (K yeşil), DENİZ (E sarı), BULUT (T kırmızı).
   yardim: {
     baslik: "Nasıl oynanır?",
-    giris: "Günün kelimesini <b>6 tahminde</b> bul. Kelime bir gün 5, bir gün 6 harflidir. Her tahmin geçerli bir Türkçe kelime olmalı; ardından <b>HARFLE</b> düğmesine dokun.",
-    yesil: "<b>Yeşil:</b> K harfi kelimede var ve doğru yerde.",
-    sari: "<b>Sarı:</b> E harfi kelimede var ama başka yerde.",
-    kirmizi: "<b>Kırmızı:</b> bu U için kelimede yer yok.",
-    puan: "<b>Puan:</b> 1. tahminde 6, 6. tahminde 1 puan.<br><b>Hız bonusu:</b> 1 dakika içinde +2, 3 dakika içinde +1.<br><b>Seri bonusu:</b> üst üste 3. galibiyetten itibaren +1, 7. galibiyetten itibaren +2.",
-    altin: "<b>Altın 🪙:</b> günün bulmacasını ilk tahminlerde bilirsen kazanırsın (5 harfte 3-2-1, 6 harfte 4-3-2-1). 2 altınla bir <b>ipucu</b> alabilir, dünü kaçırdıysan 5 altınla <b>serini kurtarabilirsin</b>.",
-    arsiv: "<b>Arşiv:</b> ana sayfadan geçmiş bulmacaları çözebilirsin (ana sayfa için logoya dokun). Bunlar seriye, puana ve sıralamaya sayılmaz.",
-    anlam: "Girdiğin bir kelimenin <b>anlamını</b> görmek için üstüne dokun.",
-    not: "I ile İ, O ile Ö gibi harfler birbirinden farklıdır. Şapkalı harfler şapkasız yazılır (kâğıt → KAĞIT). Her gün İstanbul saatiyle 00.00'da yeni kelime gelir."
+    giris: "<b>Gizli kelimeyi bul!</b> <b>6 hakkın</b> var.<br><br>1. Bir kelime yaz.<br>2. <b>HARFLE</b> düğmesine bas.<br>3. Renklere bak ve yeniden dene.<br><br>Bir gün kelime 5 harfli, ertesi gün 6 harfli. Uydurma kelime yazamazsın.",
+    yesil: "<b>Yeşil:</b> K harfi kelimede var. Yeri de doğru!",
+    sari: "<b>Sarı:</b> E harfi kelimede var ama yeri yanlış. Başka kutuda dene.",
+    kirmizi: "<b>Kırmızı:</b> T harfi kelimede yok.",
+    puan: "<b>Puan</b><br>Kelimeyi ne kadar çabuk bulursan o kadar çok puan alırsın. İlk denemede 6 puan, son denemede 1 puan.<br><br><b>Hızlı ol, fazla puan al</b><br>1 dakikadan kısa sürede bulursan +2.<br>3 dakikadan kısa sürede bulursan +1.<br><br><b>Seri</b><br>Her gün kelimeyi bulursan serin büyür. 3. günden sonra her gün +1, 7. günden sonra her gün +2 puan alırsın.",
+    altin: "<b>Altın 🪙</b><br>Kelimeyi ilk denemelerde bulursan altın kazanırsın. Altınla <b>ipucu</b> alabilir ya da <b>serini kurtarabilirsin</b>. Merak ediyorsan yukarıdaki altın sayına dokun.",
+    arsiv: "<b>Eski kelimeler</b><br>Logoya dokun, sonra <b>Arşiv</b>'e bas. Eski günlerin kelimelerini de oynayabilirsin. Ama bunlar puan, altın ve seri kazandırmaz.",
+    anlam: "<b>Kelimenin anlamı</b><br>Yazdığın bir kelimeye dokun, ne demek olduğunu gör.",
+    not: "I ve İ farklı harflerdir. O ve Ö de farklıdır. Şapka yazılmaz: â yerine a yaz. Her gece saat 00.00'da yeni kelime gelir."
   },
 
   // Kelimeye dokununca açılan anlam penceresi
@@ -193,12 +193,12 @@ window.HARFLE_TEXT = {
     bakiye: "🪙 {sayi} altının var",
     dugme: "{ad} ({bedel} 🪙)",
     serimiKurtar: "Serimi kurtar",                        // kisa
-    dunKacti: "Dünü kaçırdın. Serin bugün bitmeden kurtarılabilir.",
-    ipucun: "Bugünkü ipucun: {harf}",
-    ipucuAciklama: "İpucu: kelimedeki bir harf klavyede sarıya boyanır. Oyun başına bir kez.",
+    dunKacti: "Dün oynamadın. Serin bozulmasın istiyorsan bugün kurtar.",
+    ipucun: "Bugünkü ipucun: kelimede {harf} harfi var.",
+    ipucuAciklama: "Takıldın mı? İpucu al. Kelimede olan bir harf klavyede sarı olur. Her oyunda bir kez alabilirsin.",
     ipucuAl: "İpucu al",                                  // kisa
-    hepsiBulundu: "Kelimedeki bütün harfleri zaten buldun.",
-    kurallar: "Altın, günün bulmacasını az tahminde bilince kazanılır. 5 harfte 1., 2., 3. tahmin: 3, 2, 1 altın. 6 harfte 1.-4. tahmin: 4, 3, 2, 1 altın. Arşiv oyunlarında altın kazanılmaz.",
+    hepsiBulundu: "Kelimedeki bütün harfleri buldun. Şimdi doğru sıraya diz!",
+    kurallar: "<b>Altın nasıl kazanılır?</b><br>Bugünün kelimesini ne kadar çabuk bulursan o kadar çok altın alırsın.<br><br><b>5 harfli kelime</b><br>1. denemede bulursan: 3 🪙<br>2. denemede bulursan: 2 🪙<br>3. denemede bulursan: 1 🪙<br><br><b>6 harfli kelime</b><br>1. denemede bulursan: 4 🪙<br>2. denemede bulursan: 3 🪙<br>3. denemede bulursan: 2 🪙<br>4. denemede bulursan: 1 🪙<br><br>Daha geç bulursan altın yok. Eski kelimeler de altın vermez.<br><br><b>Altınla ne yapılır?</b><br><b>İpucu (2 🪙):</b> Kelimedeki bir harfi gösterir.<br><b>Seri kurtarma (5 🪙):</b> Bir gün oynamayı unutursan, ertesi gün serini geri getirir.",
     kazanilan: "+{sayi} 🪙",
     ipucuAlinamadi: "İpucu alınamadı. Lütfen tekrar dene.",
     ipucuSonucu: "İpucu: kelimede {harf} harfi var",
@@ -351,6 +351,7 @@ window.HARFLE_TEXT = {
   // Yeni özellik ortadaki sayıyı (1.9.3 → 1.10.0), küçük düzeltme sondakini (1.9.3 → 1.9.4) artırır.
   // Yeni satır EN ÜSTE eklenir; HTML dosyalarındaki ?v= değerleri de güncellenir.
   surumNotlari: [
+    ["1.9.5", "2027-01-01", ["\"Nasıl oynanır?\" ve altın sayfaları daha sade bir dille yeniden yazıldı."]],
     ["1.9.4", "2027-01-01", ["Perde arkası: oyundaki bütün yazılar tek bir dosyada toplandı."]],
     ["1.9.3", "2027-01-01", ["Altın simgesi için emoji yerine özel bir çizim kullanılıyor.", "iPhone'da gümüş görünen para artık her cihazda altın renginde."]],
     ["1.9.2", "2027-01-01", ["Sayfanın altına sürüm numarası eklendi.", "Numaraya dokununca sürüm notları açılıyor."]],
