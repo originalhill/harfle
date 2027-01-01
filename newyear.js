@@ -5,7 +5,7 @@
   if (today() !== DATE) return;
 
   const root = document.documentElement;
-  const css = Object.assign(document.createElement("link"), { rel: "stylesheet", href: "newyear.css?v=2" });
+  const css = Object.assign(document.createElement("link"), { rel: "stylesheet", href: "newyear.css?v=3.1" });
   document.head.append(css);
   root.classList.add("newyear");
 

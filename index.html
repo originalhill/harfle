@@ -17,7 +17,7 @@
   <link rel="icon" href="favicon.png">
   <link rel="apple-touch-icon" href="favicon.png">
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3.1">
 </head>
 <body>
   <header>
@@ -88,6 +88,7 @@
     <a href="gizlilik.html">Gizlilik Politikası</a>
     <a href="cerezler.html">Çerezler</a>
     <button type="button" class="link" id="delete-open">Hesabı sil</button>
+    <button type="button" class="link" id="version-open" title="Sürüm notları"></button>
   </footer>
   <canvas id="confetti" aria-hidden="true"></canvas>
 
@@ -114,6 +115,12 @@
     <form method="dialog"><button class="close" aria-label="Kapat">✕</button></form>
     <h2>Serin</h2>
     <div id="streak-body"></div>
+  </dialog>
+
+  <dialog id="changelog">
+    <form method="dialog"><button class="close" aria-label="Kapat">✕</button></form>
+    <h2>Sürüm notları</h2>
+    <ul id="changelog-list"></ul>
   </dialog>
 
   <dialog id="shop">
@@ -178,11 +185,12 @@
     </form>
   </dialog>
 
-  <script src="config.js?v=2"></script>
-  <script src="words.js?v=2"></script>
-  <script src="words6.js?v=2"></script>
-  <script src="newyear.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="config.js?v=3.1"></script>
+  <script src="words.js?v=3.1"></script>
+  <script src="words6.js?v=3.1"></script>
+  <script src="changelog.js?v=3.1"></script>
+  <script src="newyear.js?v=3.1"></script>
+  <script src="app.js?v=3.1"></script>
   <script src="https://accounts.google.com/gsi/client?hl=tr" async onload="Harfle.initGoogle()"></script>
   <!-- Supabase sonradan yüklenir; ulaşılamazsa oyun yine çalışır. -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" async onload="Harfle.initCloud()"></script>

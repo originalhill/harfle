@@ -217,7 +217,7 @@ body.stats-view #stats { display: block; flex: 1; width: 100%; min-height: 0; ov
 #guess-btn:active, #guess-btn.pressed { transform: scale(.97); }
 #guess-btn:disabled { opacity: .35; cursor: default; }
 footer { width: 100%; flex-shrink: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 0; row-gap: 2px; padding: 7px 8px max(7px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); }
-footer > * { padding: 0 7px; text-decoration: none; color: inherit; font-size: inherit; }
+footer > * { padding: 0 6px; text-decoration: none; color: inherit; font-size: inherit; }
 footer > * + * { border-left: 1px solid var(--line); }
 footer a:hover, footer button:hover { text-decoration: underline; }
 #keyboard + #home, footer { margin-top: 0; }
@@ -273,6 +273,12 @@ body.doc { display: block; height: auto; min-height: 100dvh; overflow: auto; }
 .streak-facts small { font-size: 11px; color: var(--muted); }
 #streak-body .primary { width: 100%; margin-bottom: 6px; }
 @media (prefers-reduced-motion: reduce) { .lit .flame { animation: none; } }
+
+/* Sürüm notları */
+#changelog-list { list-style: none; padding: 0; }
+#changelog-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+#changelog-list small { color: var(--muted); }
+#changelog-list p { width: 100%; margin: 0; }
 
 /* Kutular, başlık ile klavye arasında kalan alanı doldurur */
 @supports (height: 1cqh) {
