@@ -17,50 +17,50 @@
   <link rel="icon" href="favicon.png">
   <link rel="apple-touch-icon" href="favicon.png">
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=1.9.3b">
+  <link rel="stylesheet" href="style.css?v=1.9.4">
 </head>
 <body>
   <header>
     <div class="side">
-      <button class="icon" data-open="help" aria-label="Nasıl oynanır?" title="Nasıl oynanır?">?</button>
-      <button class="icon" data-open="settings" aria-label="Ayarlar" title="Ayarlar">⚙</button>
+      <button class="icon" data-open="help" data-t-aria="ust.nasilOynanir" data-t-title="ust.nasilOynanir">?</button>
+      <button class="icon" data-open="settings" data-t-aria="ust.ayarlar" data-t-title="ust.ayarlar">⚙</button>
     </div>
-    <h1><button type="button" id="home-btn" title="Ana sayfa" aria-label="Harfle, ana sayfa"><img src="logo.png" alt="" width="758" height="116"></button></h1>
+    <h1><button type="button" id="home-btn" data-t-title="genel.anaSayfaBaslik" data-t-aria="genel.anaSayfaEtiket"><img src="logo.png" alt="" width="758" height="116"></button></h1>
     <div class="side right">
-      <button class="icon" data-open="stats" aria-label="İstatistikler" title="İstatistikler">📊</button>
-      <button class="icon" data-open="board-dialog" aria-label="Sıralama" title="Sıralama">🏆</button>
+      <button class="icon" data-open="stats" data-t-aria="ust.istatistikler" data-t-title="ust.istatistikler">📊</button>
+      <button class="icon" data-open="board-dialog" data-t-aria="ust.siralama" data-t-title="ust.siralama">🏆</button>
     </div>
   </header>
-  <p class="sub"><span id="daylabel">Günlük kelime oyunu</span><button type="button" id="streak" aria-label="Seri"><span class="flame" aria-hidden="true">🔥</span> <b id="streak-count">0</b></button><button type="button" id="gold" aria-label="Altın" title="Altın"><em class="coin"></em> 0</button><button id="account" class="link" hidden></button></p>
+  <p class="sub"><span id="daylabel" data-t="ust.gunlukOyun"></span><button type="button" id="streak" data-t-aria="ust.seri"><span class="flame" aria-hidden="true">🔥</span> <b id="streak-count">0</b></button><button type="button" id="gold" data-t-aria="ust.altin" data-t-title="ust.altin"><em class="coin"></em> 0</button><button id="account" class="link" hidden></button></p>
 
   <div id="toast" role="status" aria-live="polite"></div>
   <main>
-    <div id="grid" aria-label="Tahminler"></div>
+    <div id="grid" data-t-aria="oyun.tahminler"></div>
   </main>
-  <div id="keyboard" aria-label="Türkçe klavye"></div>
+  <div id="keyboard" data-t-aria="oyun.klavye"></div>
   <section id="home">
     <p id="home-hello"></p>
     <h2 id="home-title"></h2>
-    <p class="countdown">Yeni bulmacaya kalan süre<b id="home-countdown">--:--:--</b></p>
+    <p class="countdown"><span data-t="anaSayfa.kalanSure"></span><b id="home-countdown">--:--:--</b></p>
     <button type="button" class="primary" id="home-today"></button>
-    <button type="button" class="primary tint blue" id="home-archive">🗓 Arşiv</button>
-    <button type="button" class="primary tint orange" id="home-stats">📊 İstatistikler</button>
+    <button type="button" class="primary tint blue" id="home-archive" data-t="anaSayfa.arsiv"></button>
+    <button type="button" class="primary tint orange" id="home-stats" data-t="anaSayfa.istatistikler"></button>
   </section>
   <section id="stats" aria-labelledby="stats-title">
     <div class="page">
       <div class="page-head">
-        <button type="button" class="back" id="stats-back">‹ Geri</button>
-        <h2 id="stats-title">İstatistikler</h2>
+        <button type="button" class="back" id="stats-back" data-t="genel.geri"></button>
+        <h2 id="stats-title" data-t="istatistik.baslik"></h2>
       </div>
       <div class="hero">
         <p id="result" hidden></p>
         <div id="after" hidden>
-          <div class="next">Yeni kelimeye <b id="countdown">--:--:--</b></div>
-          <button type="button" class="google" id="back-archive" hidden>🗓 Arşive dön</button>
+          <div class="next"><span data-t="istatistik.kalanSure"></span> <b id="countdown">--:--:--</b></div>
+          <button type="button" class="google" id="back-archive" data-t="istatistik.arsiveDon" hidden></button>
         </div>
         <div id="signin-promo"></div>
-        <button type="button" class="primary" id="share" hidden>Sonucu paylaş</button>
-        <button type="button" class="primary tint blue" id="to-puzzle">🧩 Bulmacaya dön</button>
+        <button type="button" class="primary" id="share" data-t="istatistik.paylas" hidden></button>
+        <button type="button" class="primary tint blue" id="to-puzzle" data-t="istatistik.bulmacayaDon"></button>
       </div>
       <div class="numbers" id="numbers"></div>
       <div class="card ring-card">
@@ -71,126 +71,125 @@
         <div><b id="ring-value"></b><span id="ring-label"></span></div>
       </div>
       <div class="card">
-        <h3>Tahmin dağılımı</h3>
+        <h3 data-t="istatistik.dagilim"></h3>
         <div id="dist"></div>
       </div>
-      <h3>Ayrıntılar</h3>
+      <h3 data-t="istatistik.ayrintilar"></h3>
       <div id="details"></div>
       <div class="card">
-        <h3>Son 30 gün</h3>
+        <h3 data-t="istatistik.son30"></h3>
         <div id="history"></div>
-        <p class="muted">Yeşil: bildin (sayı = tahmin) · Kırmızı: bilemedin · Boş: oynamadın</p>
+        <p class="muted" data-t="istatistik.son30Aciklama"></p>
       </div>
     </div>
   </section>
   <footer>
-    <span>© 2026 Harfle</span>
-    <a href="gizlilik.html">Gizlilik Politikası</a>
-    <a href="cerezler.html">Çerezler</a>
-    <button type="button" class="link" id="delete-open">Hesabı sil</button>
-    <button type="button" class="link" id="version-open" title="Sürüm notları"></button>
+    <span data-t="altBilgi.telif"></span>
+    <a href="gizlilik.html" data-t="altBilgi.gizlilik"></a>
+    <a href="cerezler.html" data-t="altBilgi.cerezler"></a>
+    <button type="button" class="link" id="delete-open" data-t="altBilgi.hesabiSil"></button>
+    <button type="button" class="link" id="version-open" data-t-title="altBilgi.surumNotlari"></button>
   </footer>
   <canvas id="confetti" aria-hidden="true"></canvas>
 
   <dialog id="help">
-    <form method="dialog"><button class="close" aria-label="Kapat">✕</button></form>
-    <h2>Nasıl oynanır?</h2>
-    <p>Günün kelimesini <b>6 tahminde</b> bul. Kelime bir gün 5, bir gün 6 harflidir. Her tahmin geçerli bir Türkçe kelime olmalı; ardından <b>HARFLE</b> düğmesine dokun.</p>
+    <form method="dialog"><button class="close" data-t-aria="genel.kapat">✕</button></form>
+    <h2 data-t="yardim.baslik"></h2>
+    <p data-t-html="yardim.giris"></p>
     <p class="ex"><span class="mini correct">K</span><span class="mini">A</span><span class="mini">L</span><span class="mini">E</span><span class="mini">M</span></p>
-    <p><b>Yeşil:</b> K harfi kelimede var ve doğru yerde.</p>
+    <p data-t-html="yardim.yesil"></p>
     <p class="ex"><span class="mini">D</span><span class="mini present">E</span><span class="mini">N</span><span class="mini">İ</span><span class="mini">Z</span></p>
-    <p><b>Sarı:</b> E harfi kelimede var ama başka yerde.</p>
+    <p data-t-html="yardim.sari"></p>
     <p class="ex"><span class="mini">B</span><span class="mini">U</span><span class="mini">L</span><span class="mini absent">U</span><span class="mini">T</span></p>
-    <p><b>Kırmızı:</b> bu U için kelimede yer yok.</p>
-    <p><b>Puan:</b> 1. tahminde 6, 6. tahminde 1 puan.<br>
-      <b>Hız bonusu:</b> 1 dakika içinde +2, 3 dakika içinde +1.<br>
-      <b>Seri bonusu:</b> üst üste 3. galibiyetten itibaren +1, 7. galibiyetten itibaren +2.</p>
-    <p><b>Altın <em class="coin" role="img" aria-label="altın"></em>:</b> günün bulmacasını ilk tahminlerde bilirsen kazanırsın (5 harfte 3-2-1, 6 harfte 4-3-2-1). 2 altınla bir <b>ipucu</b> alabilir, dünü kaçırdıysan 5 altınla <b>serini kurtarabilirsin</b>.</p>
-    <p><b>Arşiv:</b> ana sayfadan geçmiş bulmacaları çözebilirsin (ana sayfa için logoya dokun). Bunlar seriye, puana ve sıralamaya sayılmaz.</p>
-    <p>Girdiğin bir kelimenin <b>anlamını</b> görmek için üstüne dokun.</p>
-    <p class="muted">I ile İ, O ile Ö gibi harfler birbirinden farklıdır. Şapkalı harfler şapkasız yazılır (kâğıt → KAĞIT). Her gün İstanbul saatiyle 00.00'da yeni kelime gelir.</p>
+    <p data-t-html="yardim.kirmizi"></p>
+    <p data-t-html="yardim.puan"></p>
+    <p data-t-html="yardim.altin"></p>
+    <p data-t-html="yardim.arsiv"></p>
+    <p data-t-html="yardim.anlam"></p>
+    <p class="muted" data-t-html="yardim.not"></p>
   </dialog>
 
   <dialog id="streak-dialog">
-    <form method="dialog"><button class="close" aria-label="Kapat">✕</button></form>
-    <h2>Serin</h2>
+    <form method="dialog"><button class="close" data-t-aria="genel.kapat">✕</button></form>
+    <h2 data-t="seri.baslik"></h2>
     <div id="streak-body"></div>
   </dialog>
 
   <dialog id="changelog">
-    <form method="dialog"><button class="close" aria-label="Kapat">✕</button></form>
-    <h2>Sürüm notları</h2>
+    <form method="dialog"><button class="close" data-t-aria="genel.kapat">✕</button></form>
+    <h2 data-t="altBilgi.surumNotlari"></h2>
     <ul id="changelog-list"></ul>
   </dialog>
 
   <dialog id="shop">
-    <form method="dialog"><button class="close" aria-label="Kapat">✕</button></form>
-    <h2>Altın</h2>
+    <form method="dialog"><button class="close" data-t-aria="genel.kapat">✕</button></form>
+    <h2 data-t="altin.baslik"></h2>
     <div id="shop-body"></div>
   </dialog>
 
   <dialog id="settings">
-    <form method="dialog"><button class="close" aria-label="Kapat">✕</button></form>
-    <h2>Ayarlar</h2>
-    <label class="row">Ses efektleri <input type="checkbox" id="set-sound"></label>
-    <label class="row">Koyu tema <input type="checkbox" id="set-dark"></label>
-    <label class="row">Renk körü modu (simgeler) <input type="checkbox" id="set-symbols"></label>
+    <form method="dialog"><button class="close" data-t-aria="genel.kapat">✕</button></form>
+    <h2 data-t="ayarlar.baslik"></h2>
+    <label class="row"><span data-t="ayarlar.ses"></span> <input type="checkbox" id="set-sound"></label>
+    <label class="row"><span data-t="ayarlar.koyu"></span> <input type="checkbox" id="set-dark"></label>
+    <label class="row"><span data-t="ayarlar.renkKoru"></span> <input type="checkbox" id="set-symbols"></label>
     <div id="account-area"></div>
   </dialog>
 
 
   <dialog id="board-dialog">
-    <form method="dialog"><button class="close" aria-label="Kapat">✕</button></form>
-    <h2>Sıralama</h2>
+    <form method="dialog"><button class="close" data-t-aria="genel.kapat">✕</button></form>
+    <h2 data-t="siralama.baslik"></h2>
     <div class="tabs" role="tablist">
-      <button role="tab" data-kind="week">Bu hafta</button>
-      <button role="tab" data-kind="streak">Seri</button>
-      <button role="tab" data-kind="all">Tüm zamanlar</button>
+      <button role="tab" data-kind="week" data-t="siralama.buHafta"></button>
+      <button role="tab" data-kind="streak" data-t="siralama.seri"></button>
+      <button role="tab" data-kind="all" data-t="siralama.tumZamanlar"></button>
     </div>
     <div id="board"></div>
   </dialog>
 
   <dialog id="archive">
-    <form method="dialog"><button class="close" aria-label="Kapat">✕</button></form>
-    <h2>Arşiv</h2>
+    <form method="dialog"><button class="close" data-t-aria="genel.kapat">✕</button></form>
+    <h2 data-t="arsiv.baslik"></h2>
     <div class="month">
-      <button type="button" class="icon" id="prev-month" aria-label="Önceki ay">‹</button>
+      <button type="button" class="icon" id="prev-month" data-t-aria="arsiv.oncekiAy">‹</button>
       <b id="month-name"></b>
-      <button type="button" class="icon" id="next-month" aria-label="Sonraki ay">›</button>
+      <button type="button" class="icon" id="next-month" data-t-aria="arsiv.sonrakiAy">›</button>
     </div>
     <div id="calendar"></div>
-    <p class="muted">Yeşil: bildin · Kırmızı: bilemedin · Sarı: yarım · Kesik çizgi: sonradan çözüldü · <b>6</b>: 6 harfli gün.<br>Arşiv oyunları seriye, puana ve sıralamaya sayılmaz.</p>
+    <p class="muted" data-t-html="arsiv.aciklama"></p>
   </dialog>
 
   <dialog id="meaning">
-    <form method="dialog"><button class="close" aria-label="Kapat">✕</button></form>
+    <form method="dialog"><button class="close" data-t-aria="genel.kapat">✕</button></form>
     <h2 id="meaning-word"></h2>
     <div id="meaning-body" aria-live="polite"></div>
   </dialog>
 
   <dialog id="delete">
-    <form method="dialog"><button class="close" aria-label="Kapat">✕</button></form>
-    <h2>Hesabı sil</h2>
+    <form method="dialog"><button class="close" data-t-aria="genel.kapat">✕</button></form>
+    <h2 data-t="hesapSil.baslik"></h2>
     <div id="delete-body"></div>
   </dialog>
 
   <dialog id="nick">
-    <h2>Takma adını seç</h2>
-    <p>Sıralamada bu ad görünür. Diğer oyuncular gerçek adını ve e-postanı görmez.</p>
+    <h2 data-t="hesap.takmaAdBaslik"></h2>
+    <p data-t="hesap.takmaAdAciklama"></p>
     <form id="nick-form">
-      <input id="nick-input" maxlength="16" autocomplete="off" placeholder="3–16 karakter" aria-label="Takma ad">
+      <input id="nick-input" maxlength="16" autocomplete="off" data-t-placeholder="hesap.takmaAdIpucu" data-t-aria="hesap.takmaAdKutu">
       <p id="nick-error" class="error" role="alert"></p>
-      <button class="primary">Kaydet</button>
-      <button type="button" class="link" id="nick-later">Sonra</button>
+      <button class="primary" data-t="hesap.kaydet"></button>
+      <button type="button" class="link" id="nick-later" data-t="hesap.sonra"></button>
     </form>
   </dialog>
 
-  <script src="config.js?v=1.9.3b"></script>
-  <script src="words.js?v=1.9.3b"></script>
-  <script src="words6.js?v=1.9.3b"></script>
-  <script src="changelog.js?v=1.9.3b"></script>
-  <script src="newyear.js?v=1.9.3b"></script>
-  <script src="app.js?v=1.9.3b"></script>
+  <script src="metinler.js?v=1.9.4"></script>
+  <script src="metin-yukle.js?v=1.9.4"></script>
+  <script src="config.js?v=1.9.4"></script>
+  <script src="words.js?v=1.9.4"></script>
+  <script src="words6.js?v=1.9.4"></script>
+  <script src="newyear.js?v=1.9.4"></script>
+  <script src="app.js?v=1.9.4"></script>
   <script src="https://accounts.google.com/gsi/client?hl=tr" async onload="Harfle.initGoogle()"></script>
   <!-- Supabase sonradan yüklenir; ulaşılamazsa oyun yine çalışır. -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" async onload="Harfle.initCloud()"></script>

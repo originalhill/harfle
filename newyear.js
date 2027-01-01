@@ -5,15 +5,15 @@
   if (today() !== DATE) return;
 
   const root = document.documentElement;
-  const css = Object.assign(document.createElement("link"), { rel: "stylesheet", href: "newyear.css?v=1.9.3b" });
+  const css = Object.assign(document.createElement("link"), { rel: "stylesheet", href: "newyear.css?v=1.9.4" });
   document.head.append(css);
   root.classList.add("newyear");
 
   const make = (tag, props) => Object.assign(document.createElement(tag), props);
   const added = [
-    make("p", { id: "ny-banner", textContent: "🎉 Mutlu Yıllar! Hoş geldin 2027 🎆" }),
-    make("p", { className: "ny-wish", textContent: "🥂 Yeni yılın neşeli, serin uzun olsun!" }),
-    make("p", { className: "ny-wish", textContent: "🎊 2027'nin ilk günü kutlu olsun!" })
+    make("p", { id: "ny-banner", textContent: T("yilbasi.serit") }),
+    make("p", { className: "ny-wish", textContent: T("yilbasi.anaSayfa") }),
+    make("p", { className: "ny-wish", textContent: T("yilbasi.istatistik") })
   ];
   document.querySelector("header").after(added[0]);
   document.getElementById("home").prepend(added[1]);
@@ -75,7 +75,7 @@
     stop = () => { clearInterval(every); cancelAnimationFrame(frame); };
   }
 
-  window.NewYear = { celebrate: () => launch(14), wish: "🎆 Mutlu yıllar!" };
+  window.NewYear = { celebrate: () => launch(14), wish: T("yilbasi.paylasim") };
 
   const watch = setInterval(() => {
     if (today() === DATE) return;

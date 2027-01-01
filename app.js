@@ -4,11 +4,12 @@
   const ANSWERS = window.HARFLE_ANSWERS;
   const ANSWERS6 = window.HARFLE_ANSWERS6;
   const VALID = new Set([...window.HARFLE_VALID, ...window.HARFLE_VALID6]);
+  const T = window.T;
   const ROWS = [["Q","W","E","R","T","Y","U","I","O","P","Ğ","Ü"], ["A","S","D","F","G","H","J","K","L","Ş","İ"], ["Z","X","C","V","B","N","M","Ö","Ç","DEL"]];
   const LETTERS = "ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ";
   const UNUSED = "QWX";                        // Türk alfabesinde yok: basılınca uyarı verir
   const RANK = { absent: 1, present: 2, correct: 3 };
-  const NAMES = { correct: "doğru yerde", present: "yanlış yerde", absent: "yok" };
+  const NAMES = { correct: T("oyun.renkDogru"), present: T("oyun.renkYanlisYer"), absent: T("oyun.renkYok") };
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const $ = id => document.getElementById(id);
@@ -23,7 +24,7 @@
 
   // Metindeki 🪙 yerine kendi altın paramızı çizer (iPhone bu emojiyi gümüş gösteriyor).
   const coins = text => String(text).split("🪙").flatMap((part, i) =>
-    i ? [el("em", { className: "coin", role: "img", ariaLabel: "altın" }), part] : [part]);
+    i ? [el("em", { className: "coin", role: "img", ariaLabel: T("genel.altin") }), part] : [part]);
 
   // ---------- Tarih (İstanbul) ----------
   const dateFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -134,7 +135,7 @@
     row.forEach(k => {
       const label = k === "DEL" ? "⌫" : k;
       const b = el("button", { type: "button", className: "key" + (k.length > 1 ? " wide" : ""), textContent: label });
-      b.setAttribute("aria-label", k === "DEL" ? "Sil" : label);
+      b.setAttribute("aria-label", k === "DEL" ? T("oyun.sil") : label);
       b.addEventListener("click", () => { b.blur(); press(k); });
       b.addEventListener("pointerdown", e => {
         if (reduceMotion) return;
@@ -150,9 +151,9 @@
   });
 
   // Klavyenin üstündeki geniş "Tahmin et" düğmesi
-  keys.ENTER = el("button", { type: "button", id: "guess-btn", textContent: "HARFLE" });
+  keys.ENTER = el("button", { type: "button", id: "guess-btn", textContent: T("oyun.tahminDugmesi") });
   keys.ENTER.addEventListener("click", () => { keys.ENTER.blur(); press("ENTER"); });
-  const hintButton = el("button", { type: "button", id: "hint-btn", textContent: "💡 İpucu" });
+  const hintButton = el("button", { type: "button", id: "hint-btn", textContent: T("oyun.ipucuDugmesi") });
   hintButton.addEventListener("click", () => { hintButton.blur(); openShop(); });
   $("keyboard").prepend(el("div", { className: "actions" }, hintButton, keys.ENTER));
 
@@ -210,7 +211,7 @@
     const { streak } = stats();
     $("streak-count").textContent = streak;
     $("streak").classList.toggle("lit", streak > 0);
-    $("streak").title = `Serin: ${streak} gün`;
+    $("streak").title = T("ust.seriIpucu", { sayi: streak });
     lines.forEach((line, r) => line.classList.toggle("active", !finished && r === guesses.length));
     if (finished || guesses.length >= 6) return;
     [...lines[guesses.length].children].forEach((tile, i) => {
@@ -253,18 +254,18 @@
     const body = $("meaning-body"), say = text => body.replaceChildren(el("p", { textContent: text }));
     const link = (href, textContent) => el("a", { href, textContent, target: "_blank", rel: "noopener" });
     $("meaning-word").textContent = upper(word);
-    say("Anlamı aranıyor…");
+    say(T("anlam.araniyor"));
     show("meaning");
     let list;
     try { list = await fetchMeanings(word); }
-    catch { if (meaningWord === word) say("Anlam yüklenemedi. İnternetini kontrol edip tekrar dene."); return; }
+    catch { if (meaningWord === word) say(T("anlam.yuklenemedi")); return; }
     if (meaningWord !== word) return;
     if (list.length) body.replaceChildren(
       el("ol", {}, ...list.map(t => el("li", { textContent: t }))),
-      el("p", { className: "muted" }, "Kaynak: ", link(`https://tr.wiktionary.org/wiki/${encodeURIComponent(word)}`, "Vikisözlük"), " (CC BY-SA)"));
+      el("p", { className: "muted" }, T("anlam.kaynak") + " ", link(`https://tr.wiktionary.org/wiki/${encodeURIComponent(word)}`, T("anlam.sozluk")), " (CC BY-SA)"));
     else body.replaceChildren(
-      el("p", { textContent: "Bu kelime için kısa bir açıklama bulunamadı." }),
-      el("p", {}, link(`https://www.google.com/search?q=${encodeURIComponent(word + " ne demek")}`, "İnternette ara")));
+      el("p", { textContent: T("anlam.bulunamadi") }),
+      el("p", {}, link(`https://www.google.com/search?q=${encodeURIComponent(T("anlam.aramaSorgusu", { kelime: word }))}`, T("anlam.internetteAra"))));
   }
 
   function select(row, col) {
@@ -304,7 +305,7 @@
       current[cursor] = "";
       SOUNDS.del();
     } else {
-      if (UNUSED.includes(k)) { SOUNDS.error(); return toast(`Türkçede ${k} harfi olan kelime yok`); }
+      if (UNUSED.includes(k)) { SOUNDS.error(); return toast(T("oyun.harfYok", { harf: k })); }
       current[cursor] = k;
       letterSound(k);
       // Süre ilk harfle başlar
@@ -329,9 +330,9 @@
   });
 
   async function submit() {
-    if (current.includes("")) return shake("Yetersiz harf");
+    if (current.includes("")) return shake(T("oyun.yetersizHarf"));
     const word = lower(current.join(""));
-    if (!VALID.has(word)) return shake("Kelime listesinde yok");
+    if (!VALID.has(word)) return shake(T("oyun.listedeYok"));
 
     busy = true;
     const before = game();
@@ -368,12 +369,12 @@
     if (finished) {
       if (won) {
         const gold = goldFor(day, games[day]);
-        toast(["İnanılmaz!", "Müthiş!", "Harika!", "Çok iyi!", "Güzel!", "Kıl payı!"][row] + (gold ? ` +${gold} 🪙` : ""), 2500);
+        toast(T("oyun.tebrik")[row] + (gold ? " " + T("altin.kazanilan", { sayi: gold }) : ""), 2500);
         for (const tile of tiles) { tile.classList.remove("lit"); tile.classList.add("win"); await sleep(90); }
         confetti();
         window.NewYear?.celebrate();
         SOUNDS.win();
-      } else { toast(`Doğru kelime: ${upper(answer)}`, 4000); SOUNDS.lose(); }
+      } else { toast(T("oyun.dogruKelime", { kelime: upper(answer) }), 4000); SOUNDS.lose(); }
       await sleep(1600);
       busy = false;
       openStats();
@@ -475,17 +476,19 @@
       average: solved.length ? (sum(solved.map(g => g.guesses.length)) / solved.length).toLocaleString("tr-TR", { maximumFractionDigits: 2 }) : "–",
       points: total, todayPoints, week, wins, losses: done.length - wins,
       averagePoints: done.length ? (total / done.length).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) : "–",
-      archive: old.length ? `${old.length} (${old.filter(([, g]) => g.won).length} bilindi)` : "–",
+      archive: old.length ? T("istatistik.arsivDegeri", { toplam: old.length, bilinen: old.filter(([, g]) => g.won).length }) : "–",
       avgTime: times.length ? duration(Math.round(sum(times) / times.length)) : "–",
       bestTime: times.length ? duration(Math.min(...times)) : "–",
-      opener: opener ? `${upper(opener[0])} (${opener[1]} kez)` : "–"
+      opener: opener ? T("istatistik.acilisDegeri", { kelime: upper(opener[0]), sayi: opener[1] }) : "–"
     };
   }
-  const duration = s => s < 60 ? `${s} sn` : s < 3600 ? `${s / 60 | 0} dk ${s % 60} sn` : `${s / 3600 | 0} sa ${s % 3600 / 60 | 0} dk`;
+  const duration = s => s < 60 ? T("istatistik.saniye", { s })
+    : s < 3600 ? T("istatistik.dakika", { d: s / 60 | 0, s: s % 60 })
+    : T("istatistik.saat", { sa: s / 3600 | 0, d: s % 3600 / 60 | 0 });
 
   function renderStats() {
     const s = stats(), g = game();
-    $("numbers").replaceChildren(...[["🎮", s.played, "Oynanan"], ["🔥", s.streak, "Güncel seri"], ["🏅", s.best, "En iyi seri"], ["⭐", s.points, "Toplam puan"]]
+    $("numbers").replaceChildren(...[["🎮", s.played, T("istatistik.oynanan")], ["🔥", s.streak, T("istatistik.guncelSeri")], ["🏅", s.best, T("istatistik.enIyiSeri")], ["⭐", s.points, T("istatistik.toplamPuan")]]
       .map(([icon, v, label], i) => {
         const big = el("b", { textContent: v });
         countUp(big, v, "");
@@ -497,7 +500,7 @@
     $("ring").style.visibility = s.pct ? "" : "hidden";
     $("ring-value").textContent = "%" + s.pct;
     countUp($("ring-value"), s.pct, "%");
-    $("ring-label").textContent = `Kazanma oranı · ${s.wins} galibiyet, ${s.losses} mağlubiyet`;
+    $("ring-label").textContent = T("istatistik.kazanma", { galibiyet: s.wins, maglubiyet: s.losses });
     const max = Math.max(1, ...s.dist);
     $("dist").replaceChildren(...s.dist.map((n, i) => {
       const bar = el("div", { className: "bar" + (g.won && !g.archive && g.guesses.length === i + 1 ? " now" : ""), textContent: n });
@@ -506,15 +509,15 @@
       return el("div", { className: "bar-row" }, el("span", { textContent: i + 1 }), bar);
     }));
     $("details").replaceChildren(...[
-      ["🪙", "Altın", balance()],
-      ["✨", "Bugünkü puan", s.todayPoints ? s.todayPoints.total : "–", s.todayPoints && `tahmin ${s.todayPoints.base} + hız ${s.todayPoints.speed} + seri ${s.todayPoints.streak}`],
-      ["📅", "Bu haftaki puan", s.week], ["📈", "Oyun başına puan", s.averagePoints], ["🎯", "Ortalama tahmin", s.average],
-      ["⏱️", "Ortalama süre", s.avgTime], ["⚡", "En hızlı çözüm", s.bestTime],
-      ["🕒", "Bu oyunun süresi", g.finished && Number.isFinite(g.seconds) ? duration(g.seconds) : "–"],
-      ["🔤", "En sık açılış kelimen", s.opener], ["🗓️", "Arşivden oynanan", s.archive],
-      ["🟨", "Aynı yere tekrar yazılan sarı harf", s.waste.present], ["🟥", "Aynı yere tekrar yazılan kırmızı harf", s.waste.absent],
-      ["🔁", "Başka yerde tekrar kullanılan kırmızı harf", s.waste.moved],
-      ["🧩", "Bu oyunda (sarı / kırmızı / başka yerde)", g.finished ? Object.values(repeats(g.guesses, answer)).join(" / ") : "–"]
+      ["🪙", T("istatistik.altin"), balance()],
+      ["✨", T("istatistik.bugunkuPuan"), s.todayPoints ? s.todayPoints.total : "–", s.todayPoints && T("istatistik.puanDokumu", { tahmin: s.todayPoints.base, hiz: s.todayPoints.speed, seri: s.todayPoints.streak })],
+      ["📅", T("istatistik.haftalikPuan"), s.week], ["📈", T("istatistik.oyunBasinaPuan"), s.averagePoints], ["🎯", T("istatistik.ortalamaTahmin"), s.average],
+      ["⏱️", T("istatistik.ortalamaSure"), s.avgTime], ["⚡", T("istatistik.enHizli"), s.bestTime],
+      ["🕒", T("istatistik.buOyunSuresi"), g.finished && Number.isFinite(g.seconds) ? duration(g.seconds) : "–"],
+      ["🔤", T("istatistik.acilisKelimesi"), s.opener], ["🗓️", T("istatistik.arsivden"), s.archive],
+      ["🟨", T("istatistik.sariTekrar"), s.waste.present], ["🟥", T("istatistik.kirmiziTekrar"), s.waste.absent],
+      ["🔁", T("istatistik.kirmiziBaskaYer"), s.waste.moved],
+      ["🧩", T("istatistik.buOyunda"), g.finished ? Object.values(repeats(g.guesses, answer)).join(" / ") : "–"]
     ].map(([icon, label, value, note], i) => {
       const card = el("div", { className: "fact" }, el("i", {}, ...coins(icon)), el("b", { textContent: value }), el("span", { textContent: label }));
       if (note) card.append(el("small", { textContent: note }));
@@ -532,13 +535,13 @@
     }));
     $("after").hidden = $("share").hidden = !g.finished;
     $("result").hidden = !g.finished;
-    const answerButton = el("button", { type: "button", className: "link", textContent: upper(answer), title: "Anlamını gör" });
+    const answerButton = el("button", { type: "button", className: "link", textContent: upper(answer), title: T("istatistik.anlamiGor") });
     answerButton.onclick = () => showMeaning(answer);
-    $("result").replaceChildren(...(g.finished ? [day === DAY ? "Günün kelimesi: " : `#${day} kelimesi: `, answerButton] : []));
+    $("result").replaceChildren(...(g.finished ? [(day === DAY ? T("istatistik.gununKelimesi") : T("istatistik.gunKelimesi", { gun: day })) + " ", answerButton] : []));
     $("back-archive").hidden = day === DAY;
     $("signin-promo").replaceChildren();
     if (db && !user) $("signin-promo").append(
-      el("p", { className: "muted", textContent: "İlerlemeni kaydetmek ve sıralamaya girmek için giriş yap." }), googleButton());
+      el("p", { className: "muted", textContent: T("istatistik.girisDaveti") }), googleButton());
   }
 
   // İstatistik ayrı bir sayfa; telefonun geri tuşu da çalışır
@@ -561,17 +564,17 @@
   async function share() {
     const g = game(), symbols = document.documentElement.classList.contains("symbols");
     const map = symbols ? { correct: "🟦", present: "🟧", absent: "⬛" } : { correct: "🟩", present: "🟨", absent: "🟥" };
-    const subject = day === DAY ? "Bugünün kelimesini" : "Arşivdeki kelimeyi";
+    const subject = T(day === DAY ? "paylasim.bugun" : "paylasim.arsiv");
     const text = `Harfle #${day} ${dateOf(day)} ${g.won ? g.guesses.length : "X"}/6\n\n` +
       g.guesses.map(w => score(w, answer).map(m => map[m]).join("")).join("\n") +
-      `\n\n${g.won ? `${subject} ${g.guesses.length} tahminde bildim 😊👇` : `${subject} bulamadım`}` +
+      "\n\n" + T(g.won ? "paylasim.bildim" : "paylasim.bulamadim", { konu: subject, sayi: g.guesses.length }) +
       `\n${location.origin}${location.pathname}` +
       (window.NewYear ? `\n${window.NewYear.wish}` : "");
     try {
       if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ text });
-      else { await navigator.clipboard.writeText(text); $("share").textContent = "Kopyalandı ✓"; setTimeout(() => $("share").textContent = "Sonucu paylaş", 2000); }
+      else { await navigator.clipboard.writeText(text); $("share").textContent = T("paylasim.kopyalandi"); setTimeout(() => $("share").textContent = T("istatistik.paylas"), 2000); }
     } catch (e) {
-      if (e.name !== "AbortError") prompt("Sonucunu kopyala:", text);
+      if (e.name !== "AbortError") prompt(T("paylasim.elleKopyala"), text);
     }
   }
 
@@ -604,17 +607,17 @@
   function showDay(d) {
     day = d; answer = answerFor(d);
     resetRow(); render();
-    $("daylabel").textContent = d === DAY ? `#${DAY} · ${answer.length} harf` : `Arşiv · ${dateOf(d)} · ${answer.length} harf`;
+    $("daylabel").textContent = d === DAY ? T("ust.gun", { gun: DAY, uzunluk: answer.length }) : T("ust.arsivGunu", { tarih: dateOf(d), uzunluk: answer.length });
   }
 
   function renderHome() {
     const g = games[DAY];
     const hour = new Date().getHours();
-    const hello = hour >= 5 && hour < 12 ? "Günaydın" : hour >= 12 && hour < 18 ? "İyi günler" : hour >= 18 && hour < 22 ? "İyi akşamlar" : "İyi geceler";
-    $("home-hello").textContent = `${hello}${user && nickname ? `, ${nickname}` : ""}!`;
-    $("home-title").textContent = !g?.finished ? `Bugünün ${answerFor(DAY).length} harfli bulmacası seni bekliyor.`
-      : g.won ? `Bugünün kelimesini ${g.guesses.length} tahminde bildin. 🎉` : "Bugünün kelimesini bulamadın. Yarın yine dene!";
-    $("home-today").textContent = g?.finished ? "Bugünün bulmacasını gör" : "Bugünün bulmacasını çöz";
+    const hello = T("anaSayfa." + (hour >= 5 && hour < 12 ? "gunaydin" : hour >= 12 && hour < 18 ? "iyiGunler" : hour >= 18 && hour < 22 ? "iyiAksamlar" : "iyiGeceler"));
+    $("home-hello").textContent = T(user && nickname ? "anaSayfa.selamAdli" : "anaSayfa.selam", { selam: hello, ad: nickname });
+    $("home-title").textContent = !g?.finished ? T("anaSayfa.bekliyor", { uzunluk: answerFor(DAY).length })
+      : g.won ? T("anaSayfa.bildin", { sayi: g.guesses.length }) : T("anaSayfa.bilemedin");
+    $("home-today").textContent = T(g?.finished ? "anaSayfa.gor" : "anaSayfa.coz");
   }
 
   function openDay(d) {
@@ -643,7 +646,7 @@
     $("month-name").textContent = first.toLocaleDateString("tr-TR", { timeZone: "UTC", month: "long", year: "numeric" });
     $("prev-month").disabled = month <= monthOf(1);
     $("next-month").disabled = month >= monthOf(DAY);
-    const cells = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].map(n => el("b", { textContent: n }));
+    const cells = T("arsiv.gunler").map(n => el("b", { textContent: n }));
     for (let i = 0; i < (first.getUTCDay() + 6) % 7; i++) cells.push(el("span"));
     const count = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
     for (let date = 1; date <= count; date++) {
@@ -652,17 +655,17 @@
       const cell = el("button", { type: "button", disabled: !open }, el("span", { textContent: date }));
       let status = "";
       if (open) {
-        status = "oynanmadı";
+        status = T("arsiv.oynanmadi");
         if (g?.finished) {
           cell.classList.add(g.won ? "correct" : "absent");
           if (g.archive) cell.classList.add("late");
           cell.append(el("small", { textContent: g.won ? `${g.guesses.length}/6` : "✕" }));
-          status = g.won ? `${g.guesses.length} tahminde bilindi` : "bilinemedi";
-        } else if (g?.guesses.length) { cell.classList.add("present"); cell.append(el("small", { textContent: "…" })); status = "yarım kaldı"; }
+          status = g.won ? T("arsiv.bilindi", { sayi: g.guesses.length }) : T("arsiv.bilinemedi");
+        } else if (g?.guesses.length) { cell.classList.add("present"); cell.append(el("small", { textContent: "…" })); status = T("arsiv.yarim"); }
         else cell.classList.add("playable");
         if (d === DAY) cell.classList.add("today");
-        if (isSix(d)) { cell.classList.add("six"); status += ", 6 harfli"; }
-        cell.setAttribute("aria-label", `${dateOf(d)}, ${status}`);
+        if (isSix(d)) { cell.classList.add("six"); status += ", " + T("arsiv.altiHarfli"); }
+        cell.setAttribute("aria-label", T("arsiv.gunEtiketi", { tarih: dateOf(d), durum: status }));
         cell.onclick = () => openDay(d);
       }
       cells.push(cell);
@@ -723,7 +726,7 @@
       use_fedcm_for_button: true,
       callback: async ({ credential }) => {
         const { error } = await db.auth.signInWithIdToken({ provider: "google", token: credential, nonce: raw });
-        if (error) { console.error(error); toast("Giriş yapılamadı. Lütfen tekrar dene.", 3000); }
+        if (error) { console.error(error); toast(T("hesap.girisHatasi"), 3000); }
         else document.querySelectorAll("#settings[open]").forEach(d => d.close());
       }
     });
@@ -741,10 +744,10 @@
           theme: settings.dark ? "filled_black" : "outline" }));
       return box;
     }
-    const b = el("button", { type: "button", className: "google", textContent: "Google ile giriş yap" });
+    const b = el("button", { type: "button", className: "google", textContent: T("hesap.googleIleGiris") });
     b.addEventListener("click", async () => {
       const { error } = await db.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } });
-      if (error) toast("Giriş yapılamadı. Lütfen tekrar dene.", 3000);
+      if (error) toast(T("hesap.girisHatasi"), 3000);
     });
     return b;
   }
@@ -756,14 +759,14 @@
     area.replaceChildren();
     top.hidden = !db;
     if (!db) return;
-    top.textContent = user ? (nickname || "Takma ad seç") : "Giriş yap";
+    top.textContent = user ? (nickname || T("ust.takmaAdSec")) : T("ust.girisYap");
     top.onclick = () => user ? (nickname ? show("settings") : openNick()) : show("settings");
     if (!user) return area.append(googleButton());
-    const rename = el("button", { type: "button", className: "link", textContent: "Takma adı değiştir" });
+    const rename = el("button", { type: "button", className: "link", textContent: T("hesap.takmaAdDegistir") });
     rename.onclick = openNick;
-    const out = el("button", { type: "button", className: "google", textContent: "Çıkış yap" });
+    const out = el("button", { type: "button", className: "google", textContent: T("hesap.cikis") });
     out.onclick = async () => { await db.auth.signOut(); $("settings").close(); };
-    area.append(el("p", { textContent: nickname ? `Giriş yapıldı: ${nickname}` : "Giriş yapıldı" }), rename, out);
+    area.append(el("p", { textContent: nickname ? T("hesap.girisYapildiAdli", { ad: nickname }) : T("hesap.girisYapildi") }), rename, out);
   }
 
   function openNick() {
@@ -776,13 +779,13 @@
     e.preventDefault();
     const name = $("nick-input").value.trim().replace(/\s+/g, " ");
     if (!/^[A-Za-z0-9ÇĞİÖŞÜçğıöşü_ ]{3,16}$/.test(name))
-      return void ($("nick-error").textContent = "3–16 karakter: harf, rakam, boşluk veya _ kullan.");
+      return void ($("nick-error").textContent = T("hesap.takmaAdKural"));
     const { error } = await db.from("profiles").upsert({ id: user.id, nickname: name });
-    if (error) return void ($("nick-error").textContent = error.code === "23505" ? "Bu takma ad alınmış." : "Kaydedilemedi. Tekrar dene.");
+    if (error) return void ($("nick-error").textContent = T(error.code === "23505" ? "hesap.takmaAdAlinmis" : "hesap.kaydedilemedi"));
     nickname = name;
     $("nick").close();
     renderAccount();
-    toast("Takma adın kaydedildi");
+    toast(T("hesap.takmaAdKaydedildi"));
   });
 
   const fromRow = r => ({ guesses: r.guesses, won: r.won, finished: r.finished, seconds: r.seconds, ...(r.archive && { archive: true }) });
@@ -805,8 +808,8 @@
       if (data && (data.finished || data.guesses.length >= g.guesses.length)) {
         if (JSON.stringify(data.guesses) === JSON.stringify(g.guesses)) return;
         games[day] = fromRow(data); save(); resetRow(); if (!busy) refresh();
-        toast("Oyun diğer cihazındaki haliyle güncellendi", 3000);
-      } else toast("Buluta kaydedilemedi, sonra tekrar denenecek", 3000);
+        toast(T("hesap.digerCihaz"), 3000);
+      } else toast(T("hesap.bulutaKaydedilemedi"), 3000);
     }).catch(() => {});
     return queue;
   }
@@ -884,7 +887,7 @@
       else offerRestore();
     } catch (e) {
       console.error(e);
-      toast("Bulutla eşitlenemedi. İnternetini kontrol et.", 3500);
+      toast(T("hesap.esitlenemedi"), 3500);
     }
   }
 
@@ -915,14 +918,14 @@
     const body = $("delete-body"), text = t => el("p", { textContent: t });
     const button = (label, onclick, cls = "primary danger") => Object.assign(el("button", { type: "button", className: cls, textContent: label }), { onclick });
     if (user) body.replaceChildren(
-      text("Hesabın, takma adın, tüm oyunların, serin ve puanların kalıcı olarak silinir. Bu işlem geri alınamaz."),
-      button("Hesabımı kalıcı olarak sil", deleteAccount),
-      button("Vazgeç", () => $("delete").close(), "google"));
+      text(T("hesapSil.uyari")),
+      button(T("hesapSil.onay"), deleteAccount),
+      button(T("hesapSil.vazgec"), () => $("delete").close(), "google"));
     else body.replaceChildren(
-      text("Hesabını silmek için önce o hesapla giriş yap."),
+      text(T("hesapSil.onceGiris")),
       ...(db ? [googleButton()] : []),
-      el("p", { className: "muted", textContent: "Hesabın yoksa verilerin yalnızca bu cihazdadır." }),
-      button("Bu cihazdaki verileri sil", () => { wipeLocal(); location.replace(location.pathname); }));
+      el("p", { className: "muted", textContent: T("hesapSil.hesapsiz") }),
+      button(T("hesapSil.cihazdanSil"), () => { wipeLocal(); location.replace(location.pathname); }));
   }
 
   function wipeLocal(uid) {
@@ -935,21 +938,21 @@
   async function deleteAccount(e) {
     const button = e.currentTarget, uid = user.id;
     button.disabled = true;
-    button.textContent = "Siliniyor…";
+    button.textContent = T("hesapSil.siliniyor");
     await queue;
     const { error } = await db.rpc("delete_account");
     if (error) {
       console.error(error);
       button.disabled = false;
-      button.textContent = "Hesabımı kalıcı olarak sil";
-      return toast("Hesap silinemedi. Lütfen tekrar dene.", 3500);
+      button.textContent = T("hesapSil.onay");
+      return toast(T("hesapSil.silinemedi"), 3500);
     }
     deleted = true;
     await db.auth.signOut({ scope: "local" }).catch(() => {});
     wipeLocal(uid);
-    const done = el("button", { type: "button", className: "primary", textContent: "Tamam" });
+    const done = el("button", { type: "button", className: "primary", textContent: T("hesapSil.tamam") });
     done.onclick = () => location.replace(location.pathname);
-    $("delete-body").replaceChildren(el("p", { textContent: "Hesabın ve verilerin silindi." }), done);
+    $("delete-body").replaceChildren(el("p", { textContent: T("hesapSil.silindi") }), done);
   }
 
   function openDelete() { show("delete"); renderDelete(); }
@@ -976,7 +979,7 @@
     if (user) {
       await queue;
       const { data, error } = await db.rpc("buy_hint", { d: DAY, l: letter });
-      if (error) { console.error(error); buying = false; return toast("İpucu alınamadı. Lütfen tekrar dene.", 3000); }
+      if (error) { console.error(error); buying = false; return toast(T("altin.ipucuAlinamadi"), 3000); }
       letter = data;
     }
     wallet.hints[DAY] = letter;
@@ -985,7 +988,7 @@
     $("shop").close();
     render();
     SOUNDS.present();
-    toast(`İpucu: kelimede ${letter} harfi var`, 3500);
+    toast(T("altin.ipucuSonucu", { harf: letter }), 3500);
   }
 
   async function restoreStreak() {
@@ -994,7 +997,7 @@
     if (user) {
       await queue;
       const { error } = await db.rpc("restore_streak", { d: DAY - 1 });
-      if (error) { console.error(error); buying = false; return toast("Seri kurtarılamadı. Lütfen tekrar dene.", 3000); }
+      if (error) { console.error(error); buying = false; return toast(T("altin.kurtarilamadi"), 3000); }
     }
     wallet.restores.push(DAY - 1);
     saveWallet();
@@ -1003,19 +1006,19 @@
     $("streak-dialog").close();
     refresh();
     SOUNDS.win();
-    toast(`Serin kurtarıldı: ${stats().streak} 🔥`, 3500);
+    toast(T("altin.kurtarildi", { sayi: stats().streak }), 3500);
   }
 
   function renderShop() {
-    const gold = balance(), items = [el("p", { className: "gold-total" }, ...coins(`🪙 ${gold} altının var`))];
-    const buy = (label, cost, onclick) => Object.assign(el("button", { type: "button", className: "primary", disabled: gold < cost }, ...coins(`${label} (${cost} 🪙)`)), { onclick });
-    if (canRestore()) items.push(el("p", { textContent: "Dünü kaçırdın. Serin bugün bitmeden kurtarılabilir." }), buy("Serimi kurtar", RESTORE_COST, restoreStreak));
+    const gold = balance(), items = [el("p", { className: "gold-total" }, ...coins(T("altin.bakiye", { sayi: gold })))];
+    const buy = (label, cost, onclick) => Object.assign(el("button", { type: "button", className: "primary", disabled: gold < cost }, ...coins(T("altin.dugme", { ad: label, bedel: cost }))), { onclick });
+    if (canRestore()) items.push(el("p", { textContent: T("altin.dunKacti") }), buy(T("altin.serimiKurtar"), RESTORE_COST, restoreStreak));
     if (day === DAY && !game().finished) {
-      if (wallet.hints[DAY]) items.push(el("p", { textContent: `Bugünkü ipucun: ${wallet.hints[DAY]}` }));
-      else if (unknownLetters().length) items.push(el("p", { textContent: "İpucu: kelimedeki bir harf klavyede sarıya boyanır. Oyun başına bir kez." }), buy("İpucu al", HINT_COST, buyHint));
-      else items.push(el("p", { textContent: "Kelimedeki bütün harfleri zaten buldun." }));
+      if (wallet.hints[DAY]) items.push(el("p", { textContent: T("altin.ipucun", { harf: wallet.hints[DAY] }) }));
+      else if (unknownLetters().length) items.push(el("p", { textContent: T("altin.ipucuAciklama") }), buy(T("altin.ipucuAl"), HINT_COST, buyHint));
+      else items.push(el("p", { textContent: T("altin.hepsiBulundu") }));
     }
-    items.push(el("p", { className: "muted", textContent: "Altın, günün bulmacasını az tahminde bilince kazanılır. 5 harfte 1., 2., 3. tahmin: 3, 2, 1 altın. 6 harfte 1.-4. tahmin: 4, 3, 2, 1 altın. Arşiv oyunlarında altın kazanılmaz." }));
+    items.push(el("p", { className: "muted", textContent: T("altin.kurallar") }));
     $("shop-body").replaceChildren(...items);
   }
 
@@ -1023,20 +1026,18 @@
   function renderStreak() {
     const s = stats(), today = games[DAY];
     const done = today?.finished && !today.archive;
-    const message = done && today.won ? "Bugün tamam! Yarın da gel, serin büyüsün."
-      : done ? "Bu kez olmadı. Yarın yeni bir seri başlat!"
-      : canRestore() ? "Dünü kaçırdın. Serini altınla kurtarabilirsin."
-      : s.streak ? "Serin tehlikede: bugünün kelimesini bil!" : "Bugünün kelimesini bil, serin başlasın.";
-    const next = s.streak < 2 ? `${3 - s.streak} galibiyet sonra her oyunda +1 seri bonusu.`
-      : s.streak < 6 ? `${s.streak > 2 ? "Seri bonusun +1. " : ""}${7 - s.streak} galibiyet sonra bonus +2.`
-      : "En yüksek seri bonusundasın: +2.";
+    const message = T("seri." + (done && today.won ? "bugunTamam" : done ? "bugunOlmadi"
+      : canRestore() ? "dunKacti" : s.streak ? "tehlikede" : "basla"));
+    const next = s.streak < 2 ? T("seri.bonusIlk", { kalan: 3 - s.streak })
+      : s.streak < 6 ? (s.streak > 2 ? T("seri.bonusVar") + " " : "") + T("seri.bonusSonraki", { kalan: 7 - s.streak })
+      : T("seri.bonusEnYuksek");
     const days = [];
     for (let d = Math.max(1, DAY - 6); d <= DAY; d++) {
       const g = games[d], onTime = g?.finished && !g.archive;
-      const [mark, kind, label] = onTime && g.won ? ["🔥", "won", "bilindi"]
-        : onTime ? ["✕", "lost", "bilinemedi"]
-        : wallet.restores.includes(d) ? ["🛡️", "saved", "kurtarıldı"]
-        : d === DAY ? ["?", "now", "bugün, henüz bitmedi"] : ["–", "missed", "oynanmadı"];
+      const [mark, kind, label] = onTime && g.won ? ["🔥", "won", T("seri.gunBilindi")]
+        : onTime ? ["✕", "lost", T("seri.gunBilinemedi")]
+        : wallet.restores.includes(d) ? ["🛡️", "saved", T("seri.gunKurtarildi")]
+        : d === DAY ? ["?", "now", T("seri.gunBugun")] : ["–", "missed", T("seri.gunOynanmadi")];
       const name = new Date(Date.parse(CFG.START_DATE) + (d - 1) * 864e5).toLocaleDateString("tr-TR", { weekday: "short", timeZone: "UTC" });
       days.push(el("li", { className: kind, title: `${dateOf(d)}: ${label}` }, el("b", { textContent: mark }), el("small", { textContent: name })));
       days.at(-1).setAttribute("aria-label", `${name}: ${label}`);
@@ -1044,15 +1045,15 @@
     const fact = (value, label) => el("div", {}, el("b", { textContent: value }), el("small", { textContent: label }));
     const items = [
       el("div", { className: "streak-hero" + (s.streak ? " lit" : "") },
-        el("span", { className: "flame", textContent: "🔥" }), el("strong", { textContent: s.streak }), el("span", { textContent: "günlük seri" })),
+        el("span", { className: "flame", textContent: "🔥" }), el("strong", { textContent: s.streak }), el("span", { textContent: T("seri.gunlukSeri") })),
       el("p", { className: "streak-message", textContent: message }),
       el("ul", { className: "week" }, ...days),
-      el("div", { className: "streak-facts" }, fact(s.best, "En iyi seri"), fact(s.wins, "Toplam galibiyet"), fact(wallet.restores.length, "Kurtarılan gün")),
+      el("div", { className: "streak-facts" }, fact(s.best, T("seri.enIyi")), fact(s.wins, T("seri.toplamGalibiyet")), fact(wallet.restores.length, T("seri.kurtarilanGun"))),
       el("p", { className: "muted", textContent: next }),
-      el("p", { className: "muted", textContent: `Seri, günün bulmacasını gününde bildiğin üst üste günlerdir. Arşiv oyunları sayılmaz. Bir günü kaçırırsan ertesi gün ${RESTORE_COST} altınla kurtarabilirsin.` }),
+      el("p", { className: "muted", textContent: T("seri.aciklama", { bedel: RESTORE_COST }) }),
     ];
     if (canRestore()) {
-      const button = el("button", { type: "button", className: "primary", disabled: balance() < RESTORE_COST }, ...coins(`Serimi kurtar (${RESTORE_COST} 🪙)`));
+      const button = el("button", { type: "button", className: "primary", disabled: balance() < RESTORE_COST }, ...coins(T("altin.dugme", { ad: T("altin.serimiKurtar"), bedel: RESTORE_COST })));
       button.addEventListener("click", restoreStreak);
       items.splice(2, 0, button);
     }
@@ -1071,8 +1072,8 @@
   }
 
   // ---------- Sürüm notları ----------
-  const CHANGELOG = window.HARFLE_CHANGELOG || [];
-  if (CHANGELOG.length) $("version-open").textContent = `v${CHANGELOG[0][0]}`;
+  const CHANGELOG = T("surumNotlari");
+  $("version-open").textContent = `v${CHANGELOG[0][0]}`;
   function openChangelog() {
     $("changelog-list").replaceChildren(...CHANGELOG.map(([version, date, note]) => el("li", {},
       el("b", { textContent: `v${version}` }),
@@ -1084,28 +1085,29 @@
 
   // ---------- Sıralama ----------
   let boardKind = "week";
-  const HEADS = { week: ["Puan", "Galibiyet"], streak: ["Seri", "En iyi"], all: ["Puan", "Galibiyet"] };
+  const scoreHeads = [T("siralama.puan"), T("siralama.galibiyet")];
+  const HEADS = { week: scoreHeads, streak: [T("siralama.seriSutunu"), T("siralama.enIyi")], all: scoreHeads };
   async function loadBoard(kind) {
     boardKind = kind;
     document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.kind === kind));
     const box = $("board"), say = text => box.replaceChildren(el("p", { textContent: text }));
-    if (!db) return say("Sıralama şu anda kullanılamıyor.");
-    say("Yükleniyor…");
+    if (!db) return say(T("siralama.kullanilamiyor"));
+    say(T("siralama.yukleniyor"));
     await queue;
     const { data, error } = await db.rpc("leaderboard", { kind });
     if (kind !== boardKind) return;
-    if (error) return say("Sıralama yüklenemedi. Biraz sonra tekrar dene.");
-    const heads = ["#", "Oyuncu", ...HEADS[kind]];
+    if (error) return say(T("siralama.yuklenemedi"));
+    const heads = ["#", T("siralama.oyuncu"), ...HEADS[kind]];
     const tr = (cells, tag = "td") => el("tr", {}, ...cells.map(c => el(tag, { textContent: c })));
-    if (!data.length) say("Henüz kimse yok. İlk sen ol!");
+    if (!data.length) say(T("siralama.bos"));
     else box.replaceChildren(el("table", {}, tr(heads, "th"), ...data.map(r => {
       const row = tr([r.rank, r.nickname, r.value, r.detail].slice(0, heads.length));
       if (r.is_me) row.className = "me";
       return row;
     })));
-    if (kind === "week") box.append(el("p", { className: "muted", textContent: "Hafta pazartesi 00.00'da (İstanbul saati) sıfırlanır." }));
-    if (kind !== "streak") box.append(el("p", { className: "muted", textContent: "Puan: tahmin (6–1) + hız bonusu (en fazla 2) + seri bonusu (en fazla 2)." }));
-    box.append(el("p", { className: "muted", textContent: user ? "Kayıt olmadan oynanan oyunlar sıralamaya dahil edilmez." : "Sıralamaya girmek için giriş yap." }));
+    if (kind === "week") box.append(el("p", { className: "muted", textContent: T("siralama.haftaSifirlanir") }));
+    if (kind !== "streak") box.append(el("p", { className: "muted", textContent: T("siralama.puanAciklama") }));
+    box.append(el("p", { className: "muted", textContent: T(user ? "siralama.kayitsiz" : "siralama.girisYap") }));
   }
   document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => loadBoard(b.dataset.kind)));
 

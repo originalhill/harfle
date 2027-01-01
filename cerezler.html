@@ -6,42 +6,26 @@
   <title>Çerez Bilgilendirmesi – Harfle</title>
   <link rel="icon" href="favicon.png">
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=1.9.3b">
+  <link rel="stylesheet" href="style.css?v=1.9.4">
   <script>try { if ((JSON.parse(localStorage.getItem("harfle:settings"))?.dark) ?? matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.classList.add("dark"); } catch {}</script>
 </head>
-<body class="doc">
+<body class="doc" data-page="cerez">
   <article>
-    <p><a href="./">‹ Harfle'ye dön</a></p>
-    <h1>Çerez Bilgilendirmesi</h1>
-    <p class="muted">Son güncelleme: 28 Aralık 2026</p>
-    <p>Harfle reklam ya da analiz çerezi kullanmaz. Oyunun çalışması için tarayıcının <b>yerel depolama</b> alanını kullanır.</p>
-    <h2>Bu cihazda saklananlar</h2>
-    <ul>
-      <li>Oyunların ve istatistiklerin</li>
-      <li>Ayarların (tema, ses, renk körü modu)</li>
-      <li>Altın harcamaların</li>
-      <li>"Nasıl oynanır?" penceresini gördüğün bilgisi ve çözmeye başlama saatin</li>
-      <li>Giriş yaptıysan oturumunun açık kalmasını sağlayan anahtar (Supabase)</li>
-    </ul>
-    <h2>Üçüncü taraflar</h2>
-    <p>Google ile giriş düğmesi Google'dan yüklenir ve Google kendi çerezlerini (örneğin <code>g_state</code>) kullanabilir. Ayrıntılar için <a href="https://policies.google.com/technologies/cookies?hl=tr" target="_blank" rel="noopener">Google'ın çerez açıklamasına</a> bakabilirsin.</p>
-    <h2>Nasıl silinir?</h2>
-    <p>Tarayıcının ayarlarından site verilerini temizleyebilirsin. Bu durumda giriş yapmadan oynadığın oyunlar kaybolur. Daha fazlası için <a href="gizlilik.html">Gizlilik Politikası</a>.</p>
+    <p><a href="./" data-t="sayfa.don"></a></p>
+    <h1 id="title"></h1>
+    <p class="muted" id="date"></p>
+    <div id="body"></div>
   </article>
   <footer>
-    <span>© 2026 Harfle</span>
-    <a href="gizlilik.html">Gizlilik Politikası</a>
-    <a href="cerezler.html">Çerezler</a>
-    <a href="./#hesabi-sil">Hesabı sil</a>
-    <a href="./#surumler">v1.9.3</a>
+    <span data-t="altBilgi.telif"></span>
+    <a href="gizlilik.html" data-t="altBilgi.gizlilik"></a>
+    <a href="cerezler.html" data-t="altBilgi.cerezler"></a>
+    <a href="./#hesabi-sil" data-t="altBilgi.hesabiSil"></a>
+    <a href="./#surumler" id="version"></a>
   </footer>
-  <script src="config.js?v=1.9.3b"></script>
-  <script>
-    const c = window.HARFLE_CONFIG;
-    document.querySelectorAll("[data-name]").forEach(e => { if (c.CONTROLLER_NAME) e.textContent = c.CONTROLLER_NAME; });
-    document.querySelectorAll("[data-mail]").forEach(e => {
-      if (c.CONTACT_EMAIL) e.replaceChildren(Object.assign(document.createElement("a"), { href: "mailto:" + c.CONTACT_EMAIL, textContent: c.CONTACT_EMAIL }));
-    });
-  </script>
+  <script src="metinler.js?v=1.9.4"></script>
+  <script src="metin-yukle.js?v=1.9.4"></script>
+  <script src="config.js?v=1.9.4"></script>
+  <script src="sayfa.js?v=1.9.4"></script>
 </body>
 </html>

@@ -1,0 +1,389 @@
+// HARFLE – oyundaki bütün yazılar bu dosyada.
+//
+// DÜZELTİRKEN (insan ya da yapay zekâ için kurallar):
+//  1. Yalnızca iki nokta ( : ) sağındaki tırnak içindeki yazıları değiştirin. Soldaki adlara dokunmayın.
+//  2. {süslü} parantez içindekiler oyunun doldurduğu yerlerdir ({sayi}, {harf} gibi). Aynen kalmalı.
+//  3. <b>, </b>, <br>, <a href="...">, <span ...>, <code> gibi etiketler biçimlendirmedir. Aynen kalmalı.
+//  4. 🪙 altın simgesine dönüşür. Emojileri yerinde bırakın.
+//  5. Yazının içinde düz çift tırnak ( " ) gerekirse önüne ters bölü koyun ( \" ).
+//  6. "kisa" notu olan yazılar düğme ya da dar alan içindir; uzatmayın.
+//  7. "gizlilik" ve "cerez" bölümleri hukuki metindir: sadeleştirilebilir ama anlam ve kapsam değişmemeli.
+//  8. "meta" bölümü bağlantı önizlemesinde görünür; index.html içinde de aynısı durur, değiştirirseniz haber verin.
+window.HARFLE_TEXT = {
+
+  // Tarayıcı sekmesi ve bağlantı önizlemesi
+  meta: {
+    baslik: "Harfle – Günlük Kelime Oyunu",
+    aciklama: "Her gün yeni bir Türkçe kelime. 6 tahminde bulabilir misin?"
+  },
+
+  // Birçok yerde kullanılan kısa yazılar
+  genel: {
+    kapat: "Kapat",
+    geri: "‹ Geri",
+    altin: "altın",
+    anaSayfaBaslik: "Ana sayfa",
+    anaSayfaEtiket: "Harfle, ana sayfa"
+  },
+
+  // Üstteki simgeler, klavye ve oyun alanı
+  ust: {
+    nasilOynanir: "Nasıl oynanır?",
+    ayarlar: "Ayarlar",
+    istatistikler: "İstatistikler",
+    siralama: "Sıralama",
+    gunlukOyun: "Günlük kelime oyunu",
+    seri: "Seri",
+    seriIpucu: "Serin: {sayi} gün",
+    altin: "Altın",
+    gun: "#{gun} · {uzunluk} harf",                       // kisa
+    arsivGunu: "Arşiv · {tarih} · {uzunluk} harf",        // kisa
+    girisYap: "Giriş yap",                                // kisa
+    takmaAdSec: "Takma ad seç"                            // kisa
+  },
+  oyun: {
+    tahminler: "Tahminler",
+    klavye: "Türkçe klavye",
+    sil: "Sil",
+    tahminDugmesi: "HARFLE",                              // kisa: klavyenin üstündeki büyük düğme
+    ipucuDugmesi: "💡 İpucu",                             // kisa
+    renkDogru: "doğru yerde",                             // ekran okuyucu için
+    renkYanlisYer: "yanlış yerde",
+    renkYok: "yok",
+    yetersizHarf: "Yetersiz harf",
+    listedeYok: "Kelime listesinde yok",
+    harfYok: "Türkçede {harf} harfi olan kelime yok",
+    // Kaçıncı tahminde bilindiğine göre tebrik (1. tahmin, 2. tahmin, ... 6. tahmin)
+    tebrik: ["İnanılmaz!", "Müthiş!", "Harika!", "Çok iyi!", "Güzel!", "Kıl payı!"],
+    dogruKelime: "Doğru kelime: {kelime}"
+  },
+
+  // "Nasıl oynanır?" penceresi. Örnek kelimeler KALEM (K yeşil), DENİZ (E sarı), BULUT (ikinci U kırmızı).
+  yardim: {
+    baslik: "Nasıl oynanır?",
+    giris: "Günün kelimesini <b>6 tahminde</b> bul. Kelime bir gün 5, bir gün 6 harflidir. Her tahmin geçerli bir Türkçe kelime olmalı; ardından <b>HARFLE</b> düğmesine dokun.",
+    yesil: "<b>Yeşil:</b> K harfi kelimede var ve doğru yerde.",
+    sari: "<b>Sarı:</b> E harfi kelimede var ama başka yerde.",
+    kirmizi: "<b>Kırmızı:</b> bu U için kelimede yer yok.",
+    puan: "<b>Puan:</b> 1. tahminde 6, 6. tahminde 1 puan.<br><b>Hız bonusu:</b> 1 dakika içinde +2, 3 dakika içinde +1.<br><b>Seri bonusu:</b> üst üste 3. galibiyetten itibaren +1, 7. galibiyetten itibaren +2.",
+    altin: "<b>Altın 🪙:</b> günün bulmacasını ilk tahminlerde bilirsen kazanırsın (5 harfte 3-2-1, 6 harfte 4-3-2-1). 2 altınla bir <b>ipucu</b> alabilir, dünü kaçırdıysan 5 altınla <b>serini kurtarabilirsin</b>.",
+    arsiv: "<b>Arşiv:</b> ana sayfadan geçmiş bulmacaları çözebilirsin (ana sayfa için logoya dokun). Bunlar seriye, puana ve sıralamaya sayılmaz.",
+    anlam: "Girdiğin bir kelimenin <b>anlamını</b> görmek için üstüne dokun.",
+    not: "I ile İ, O ile Ö gibi harfler birbirinden farklıdır. Şapkalı harfler şapkasız yazılır (kâğıt → KAĞIT). Her gün İstanbul saatiyle 00.00'da yeni kelime gelir."
+  },
+
+  // Kelimeye dokununca açılan anlam penceresi
+  anlam: {
+    araniyor: "Anlamı aranıyor…",
+    yuklenemedi: "Anlam yüklenemedi. İnternetini kontrol edip tekrar dene.",
+    kaynak: "Kaynak:",
+    sozluk: "Vikisözlük",
+    bulunamadi: "Bu kelime için kısa bir açıklama bulunamadı.",
+    internetteAra: "İnternette ara",
+    aramaSorgusu: "{kelime} ne demek"
+  },
+
+  anaSayfa: {
+    gunaydin: "Günaydın",                                 // 05.00–12.00
+    iyiGunler: "İyi günler",                              // 12.00–18.00
+    iyiAksamlar: "İyi akşamlar",                          // 18.00–22.00
+    iyiGeceler: "İyi geceler",                            // 22.00–05.00
+    selam: "{selam}!",
+    selamAdli: "{selam}, {ad}!",
+    bekliyor: "Bugünün {uzunluk} harfli bulmacası seni bekliyor.",
+    bildin: "Bugünün kelimesini {sayi} tahminde bildin. 🎉",
+    bilemedin: "Bugünün kelimesini bulamadın. Yarın yine dene!",
+    kalanSure: "Yeni bulmacaya kalan süre",
+    coz: "Bugünün bulmacasını çöz",                       // kisa
+    gor: "Bugünün bulmacasını gör",                       // kisa
+    arsiv: "🗓 Arşiv",
+    istatistikler: "📊 İstatistikler"
+  },
+
+  arsiv: {
+    baslik: "Arşiv",
+    oncekiAy: "Önceki ay",
+    sonrakiAy: "Sonraki ay",
+    gunler: ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"],
+    oynanmadi: "oynanmadı",
+    bilindi: "{sayi} tahminde bilindi",
+    bilinemedi: "bilinemedi",
+    yarim: "yarım kaldı",
+    altiHarfli: "6 harfli",
+    gunEtiketi: "{tarih}, {durum}",
+    aciklama: "Yeşil: bildin · Kırmızı: bilemedin · Sarı: yarım · Kesik çizgi: sonradan çözüldü · <b>6</b>: 6 harfli gün.<br>Arşiv oyunları seriye, puana ve sıralamaya sayılmaz."
+  },
+
+  istatistik: {
+    baslik: "İstatistikler",
+    kalanSure: "Yeni kelimeye",
+    arsiveDon: "🗓 Arşive dön",
+    paylas: "Sonucu paylaş",                              // kisa
+    bulmacayaDon: "🧩 Bulmacaya dön",
+    oynanan: "Oynanan",                                   // kisa
+    guncelSeri: "Güncel seri",                            // kisa
+    enIyiSeri: "En iyi seri",                             // kisa
+    toplamPuan: "Toplam puan",                            // kisa
+    kazanma: "Kazanma oranı · {galibiyet} galibiyet, {maglubiyet} mağlubiyet",
+    dagilim: "Tahmin dağılımı",
+    ayrintilar: "Ayrıntılar",
+    son30: "Son 30 gün",
+    son30Aciklama: "Yeşil: bildin (sayı = tahmin) · Kırmızı: bilemedin · Boş: oynamadın",
+    altin: "Altın",
+    bugunkuPuan: "Bugünkü puan",
+    puanDokumu: "tahmin {tahmin} + hız {hiz} + seri {seri}",
+    haftalikPuan: "Bu haftaki puan",
+    oyunBasinaPuan: "Oyun başına puan",
+    ortalamaTahmin: "Ortalama tahmin",
+    ortalamaSure: "Ortalama süre",
+    enHizli: "En hızlı çözüm",
+    buOyunSuresi: "Bu oyunun süresi",
+    acilisKelimesi: "En sık açılış kelimen",
+    arsivden: "Arşivden oynanan",
+    sariTekrar: "Aynı yere tekrar yazılan sarı harf",
+    kirmiziTekrar: "Aynı yere tekrar yazılan kırmızı harf",
+    kirmiziBaskaYer: "Başka yerde tekrar kullanılan kırmızı harf",
+    buOyunda: "Bu oyunda (sarı / kırmızı / başka yerde)",
+    arsivDegeri: "{toplam} ({bilinen} bilindi)",
+    acilisDegeri: "{kelime} ({sayi} kez)",
+    saniye: "{s} sn",
+    dakika: "{d} dk {s} sn",
+    saat: "{sa} sa {d} dk",
+    gununKelimesi: "Günün kelimesi:",
+    gunKelimesi: "#{gun} kelimesi:",
+    anlamiGor: "Anlamını gör",
+    girisDaveti: "İlerlemeni kaydetmek ve sıralamaya girmek için giriş yap."
+  },
+
+  // "Sonucu paylaş" ile kopyalanan metin
+  paylasim: {
+    bugun: "Bugünün kelimesini",
+    arsiv: "Arşivdeki kelimeyi",
+    bildim: "{konu} {sayi} tahminde bildim 😊👇",
+    bulamadim: "{konu} bulamadım",
+    kopyalandi: "Kopyalandı ✓",
+    elleKopyala: "Sonucunu kopyala:"
+  },
+
+  seri: {
+    baslik: "Serin",
+    gunlukSeri: "günlük seri",
+    bugunTamam: "Bugün tamam! Yarın da gel, serin büyüsün.",
+    bugunOlmadi: "Bu kez olmadı. Yarın yeni bir seri başlat!",
+    dunKacti: "Dünü kaçırdın. Serini altınla kurtarabilirsin.",
+    tehlikede: "Serin tehlikede: bugünün kelimesini bil!",
+    basla: "Bugünün kelimesini bil, serin başlasın.",
+    bonusIlk: "{kalan} galibiyet sonra her oyunda +1 seri bonusu.",
+    bonusVar: "Seri bonusun +1.",
+    bonusSonraki: "{kalan} galibiyet sonra bonus +2.",
+    bonusEnYuksek: "En yüksek seri bonusundasın: +2.",
+    gunBilindi: "bilindi",
+    gunBilinemedi: "bilinemedi",
+    gunKurtarildi: "kurtarıldı",
+    gunBugun: "bugün, henüz bitmedi",
+    gunOynanmadi: "oynanmadı",
+    enIyi: "En iyi seri",
+    toplamGalibiyet: "Toplam galibiyet",
+    kurtarilanGun: "Kurtarılan gün",
+    aciklama: "Seri, günün bulmacasını gününde bildiğin üst üste günlerdir. Arşiv oyunları sayılmaz. Bir günü kaçırırsan ertesi gün {bedel} altınla kurtarabilirsin."
+  },
+
+  altin: {
+    baslik: "Altın",
+    bakiye: "🪙 {sayi} altının var",
+    dugme: "{ad} ({bedel} 🪙)",
+    serimiKurtar: "Serimi kurtar",                        // kisa
+    dunKacti: "Dünü kaçırdın. Serin bugün bitmeden kurtarılabilir.",
+    ipucun: "Bugünkü ipucun: {harf}",
+    ipucuAciklama: "İpucu: kelimedeki bir harf klavyede sarıya boyanır. Oyun başına bir kez.",
+    ipucuAl: "İpucu al",                                  // kisa
+    hepsiBulundu: "Kelimedeki bütün harfleri zaten buldun.",
+    kurallar: "Altın, günün bulmacasını az tahminde bilince kazanılır. 5 harfte 1., 2., 3. tahmin: 3, 2, 1 altın. 6 harfte 1.-4. tahmin: 4, 3, 2, 1 altın. Arşiv oyunlarında altın kazanılmaz.",
+    kazanilan: "+{sayi} 🪙",
+    ipucuAlinamadi: "İpucu alınamadı. Lütfen tekrar dene.",
+    ipucuSonucu: "İpucu: kelimede {harf} harfi var",
+    kurtarilamadi: "Seri kurtarılamadı. Lütfen tekrar dene.",
+    kurtarildi: "Serin kurtarıldı: {sayi} 🔥"
+  },
+
+  ayarlar: {
+    baslik: "Ayarlar",
+    ses: "Ses efektleri",
+    koyu: "Koyu tema",
+    renkKoru: "Renk körü modu (simgeler)"
+  },
+
+  siralama: {
+    baslik: "Sıralama",
+    buHafta: "Bu hafta",                                  // kisa
+    seri: "Seri",                                         // kisa
+    tumZamanlar: "Tüm zamanlar",                          // kisa
+    kullanilamiyor: "Sıralama şu anda kullanılamıyor.",
+    yukleniyor: "Yükleniyor…",
+    yuklenemedi: "Sıralama yüklenemedi. Biraz sonra tekrar dene.",
+    oyuncu: "Oyuncu",
+    puan: "Puan",
+    galibiyet: "Galibiyet",
+    seriSutunu: "Seri",
+    enIyi: "En iyi",
+    bos: "Henüz kimse yok. İlk sen ol!",
+    haftaSifirlanir: "Hafta pazartesi 00.00'da (İstanbul saati) sıfırlanır.",
+    puanAciklama: "Puan: tahmin (6–1) + hız bonusu (en fazla 2) + seri bonusu (en fazla 2).",
+    kayitsiz: "Kayıt olmadan oynanan oyunlar sıralamaya dahil edilmez.",
+    girisYap: "Sıralamaya girmek için giriş yap."
+  },
+
+  hesap: {
+    googleIleGiris: "Google ile giriş yap",
+    girisHatasi: "Giriş yapılamadı. Lütfen tekrar dene.",
+    girisYapildi: "Giriş yapıldı",
+    girisYapildiAdli: "Giriş yapıldı: {ad}",
+    takmaAdDegistir: "Takma adı değiştir",
+    cikis: "Çıkış yap",
+    takmaAdBaslik: "Takma adını seç",
+    takmaAdAciklama: "Sıralamada bu ad görünür. Diğer oyuncular gerçek adını ve e-postanı görmez.",
+    takmaAdKutu: "Takma ad",
+    takmaAdIpucu: "3–16 karakter",
+    kaydet: "Kaydet",
+    sonra: "Sonra",
+    takmaAdKural: "3–16 karakter: harf, rakam, boşluk veya _ kullan.",
+    takmaAdAlinmis: "Bu takma ad alınmış.",
+    kaydedilemedi: "Kaydedilemedi. Tekrar dene.",
+    takmaAdKaydedildi: "Takma adın kaydedildi",
+    digerCihaz: "Oyun diğer cihazındaki haliyle güncellendi",
+    bulutaKaydedilemedi: "Buluta kaydedilemedi, sonra tekrar denenecek",
+    esitlenemedi: "Bulutla eşitlenemedi. İnternetini kontrol et."
+  },
+
+  hesapSil: {
+    baslik: "Hesabı sil",
+    uyari: "Hesabın, takma adın, tüm oyunların, serin ve puanların kalıcı olarak silinir. Bu işlem geri alınamaz.",
+    onay: "Hesabımı kalıcı olarak sil",                   // kisa
+    vazgec: "Vazgeç",
+    onceGiris: "Hesabını silmek için önce o hesapla giriş yap.",
+    hesapsiz: "Hesabın yoksa verilerin yalnızca bu cihazdadır.",
+    cihazdanSil: "Bu cihazdaki verileri sil",             // kisa
+    siliniyor: "Siliniyor…",
+    silinemedi: "Hesap silinemedi. Lütfen tekrar dene.",
+    silindi: "Hesabın ve verilerin silindi.",
+    tamam: "Tamam"
+  },
+
+  altBilgi: {
+    telif: "© 2026 Harfle",
+    gizlilik: "Gizlilik Politikası",                      // kisa
+    cerezler: "Çerezler",                                 // kisa
+    hesabiSil: "Hesabı sil",                              // kisa
+    surumNotlari: "Sürüm notları"
+  },
+
+  // Yalnızca 1 Ocak 2027'de görünür
+  yilbasi: {
+    serit: "🎉 Mutlu Yıllar! Hoş geldin 2027 🎆",
+    anaSayfa: "🥂 Yeni yılın neşeli, serin uzun olsun!",
+    istatistik: "🎊 2027'nin ilk günü kutlu olsun!",
+    paylasim: "🎆 Mutlu yıllar!"
+  },
+
+  // Gizlilik ve çerez sayfalarının ortak yazıları
+  sayfa: {
+    don: "‹ Harfle'ye dön",
+    sorumluYok: "Harfle yöneticisi",
+    epostaYok: "henüz eklenmedi",
+    ustAdres: "yukarıdaki iletişim adresine"
+  },
+
+  // Gizlilik Politikası sayfası. Her satır bir paragraf, başlık ya da liste maddesidir; <ul> satırları listeyi açıp kapatır.
+  gizlilik: {
+    baslik: "Gizlilik Politikası",
+    tarih: "Son güncelleme: 28 Aralık 2026",
+    metin: [
+      "<p>Bu metin, harfle.tr üzerindeki Harfle oyununda hangi kişisel verilerin, neden ve nasıl işlendiğini 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında açıklar.</p>",
+      "<p><b>Veri sorumlusu:</b> <span data-name></span><br><b>İletişim:</b> <span data-mail></span></p>",
+      "<h2>Giriş yapmadan oynarsan</h2>",
+      "<p>Oyunların, istatistiklerin ve ayarların yalnızca kendi tarayıcında saklanır; Harfle'nin veritabanına gönderilmez.</p>",
+      "<h2>Google ile giriş yaparsan</h2>",
+      "<ul>",
+      "<li><b>Google'dan alınan bilgiler:</b> adın, e-posta adresin, profil fotoğrafının bağlantısı ve Google hesap kimliğin. Google şifren bize ulaşmaz.</li>",
+      "<li><b>Oyun verileri:</b> takma adın, tahminlerin, sonuçların, çözüm sürelerin, oyun tarihlerin ve altın harcamaların.</li>",
+      "</ul>",
+      "<p><b>Amaç:</b> hesabını tanımak, serini ve istatistiklerini cihazlar arasında korumak ve sıralama tablosunu göstermek.</p>",
+      "<p><b>Hukuki sebep:</b> istediğin hizmetin sunulması (KVKK m. 5/2-c) ve oyunun güvenli işletilmesine yönelik meşru menfaat (m. 5/2-f).</p>",
+      "<p>Sıralamada diğer oyunculara yalnızca <b>takma adın</b> ve puan, seri, galibiyet gibi sayılar gösterilir. Adın ve e-postan diğer oyunculara gösterilmez; oyunun yöneticisi veritabanında görebilir. Veriler satılmaz ve reklam için kullanılmaz.</p>",
+      "<h2>Kullanılan hizmetler</h2>",
+      "<ul>",
+      "<li><b>Supabase:</b> giriş ve veritabanı.</li>",
+      "<li><b>Google:</b> giriş düğmesi ve yazı tipleri.</li>",
+      "<li><b>GitHub Pages:</b> sitenin barındırılması.</li>",
+      "<li><b>jsDelivr:</b> Supabase kütüphanesinin yüklenmesi.</li>",
+      "<li><b>Vikisözlük (Wikimedia):</b> yalnızca bir kelimenin anlamına baktığında, o kelime sorgulanır.</li>",
+      "</ul>",
+      "<p>Bu hizmetler IP adresin ve tarayıcı bilgin gibi teknik verileri işleyebilir. Sunucuları Türkiye dışında olabilir; bu nedenle verilerin yurt dışına aktarılabilir.</p>",
+      "<h2>Saklama ve silme</h2>",
+      "<p>Verilerin hesabın açık olduğu sürece saklanır. Sayfanın altındaki <a href=\"./#hesabi-sil\">Hesabı sil</a> bağlantısıyla hesabını ve oyun verilerini istediğin zaman silebilirsin. Hizmet sağlayıcıların yedek ve günlük kayıtları bir süre daha kalabilir.</p>",
+      "<h2>Hakların</h2>",
+      "<p>KVKK'nın 11. maddesi uyarınca verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, düzeltilmesini veya silinmesini isteme, aktarıldığı kişileri öğrenme, işlemeye itiraz etme ve zarara uğrarsan giderilmesini talep etme haklarına sahipsin. Başvurunu <span data-mail></span> iletebilirsin.</p>"
+    ]
+  },
+
+  // Çerez Bilgilendirmesi sayfası. Her satır bir paragraf, başlık ya da liste maddesidir; <ul> satırları listeyi açıp kapatır.
+  cerez: {
+    baslik: "Çerez Bilgilendirmesi",
+    tarih: "Son güncelleme: 28 Aralık 2026",
+    metin: [
+      "<p>Harfle reklam ya da analiz çerezi kullanmaz. Oyunun çalışması için tarayıcının <b>yerel depolama</b> alanını kullanır.</p>",
+      "<h2>Bu cihazda saklananlar</h2>",
+      "<ul>",
+      "<li>Oyunların ve istatistiklerin</li>",
+      "<li>Ayarların (tema, ses, renk körü modu)</li>",
+      "<li>Altın harcamaların</li>",
+      "<li>\"Nasıl oynanır?\" penceresini gördüğün bilgisi ve çözmeye başlama saatin</li>",
+      "<li>Giriş yaptıysan oturumunun açık kalmasını sağlayan anahtar (Supabase)</li>",
+      "</ul>",
+      "<h2>Üçüncü taraflar</h2>",
+      "<p>Google ile giriş düğmesi Google'dan yüklenir ve Google kendi çerezlerini (örneğin <code>g_state</code>) kullanabilir. Ayrıntılar için <a href=\"https://policies.google.com/technologies/cookies?hl=tr\" target=\"_blank\" rel=\"noopener\">Google'ın çerez açıklamasına</a> bakabilirsin.</p>",
+      "<h2>Nasıl silinir?</h2>",
+      "<p>Tarayıcının ayarlarından site verilerini temizleyebilirsin. Bu durumda giriş yapmadan oynadığın oyunlar kaybolur. Daha fazlası için <a href=\"gizlilik.html\">Gizlilik Politikası</a>.</p>"
+    ]
+  },
+
+  // Sürüm notları, en yeni üstte. İlk sürüm 1.0.0.
+  // Yeni özellik ortadaki sayıyı (1.9.3 → 1.10.0), küçük düzeltme sondakini (1.9.3 → 1.9.4) artırır.
+  // Yeni satır EN ÜSTE eklenir; HTML dosyalarındaki ?v= değerleri de güncellenir.
+  surumNotlari: [
+    ["1.9.4", "2027-01-01", ["Perde arkası: oyundaki bütün yazılar tek bir dosyada toplandı."]],
+    ["1.9.3", "2027-01-01", ["Altın simgesi için emoji yerine özel bir çizim kullanılıyor.", "iPhone'da gümüş görünen para artık her cihazda altın renginde."]],
+    ["1.9.2", "2027-01-01", ["Sayfanın altına sürüm numarası eklendi.", "Numaraya dokununca sürüm notları açılıyor."]],
+    ["1.9.1", "2027-01-01", ["Güncellemeden sonra bazı telefonlarda sayfanın bozuk görünmesine yol açan önbellek sorunu giderildi."]],
+    ["1.9.0", "2027-01-01", ["Üst çubuğa hareketli seri alevi ve gün sayısı eklendi.", "Aleve dokununca son 7 gün, en iyi seri, toplam galibiyet ve sıradaki seri bonusu görünüyor.", "Kurtarılabilecek bir seri varsa aynı pencereden kurtarılabiliyor."]],
+    ["1.8.1", "2027-01-01", ["1 Ocak'a özel yılbaşı teması, havai fişekler ve yeni yıl mesajları.", "Paylaşılan sonuçlara yeni yıl dileği eklendi."]],
+    ["1.8.0", "2026-12-29", ["Altın sistemi: günün kelimesini az tahminde bilen altın kazanıyor.", "2 altınla oyun başına bir ipucu alınabiliyor.", "Bir gün kaçırıldığında ertesi gün 5 altınla seri kurtarılabiliyor."]],
+    ["1.7.1", "2026-12-28", ["Kısa ekranlı telefonlarda kutular büyütüldü.", "Tahmin düğmesinin adı HARFLE oldu.", "Q, W ve X tuşlarına basınca neden yazılmadığını anlatan bir uyarı çıkıyor."]],
+    ["1.7.0", "2026-12-28", ["6 harfli kelimeler geldi: bir gün 5, bir gün 6 harf.", "Arşiv takviminde 6 harfli günler işaretleniyor."]],
+    ["1.6.2", "2026-12-28", ["Gizlilik sayfasındaki iletişim bilgileri tamamlandı."]],
+    ["1.6.1", "2026-12-28", ["Oyun rehberi yeni tahmin düğmesine göre güncellendi."]],
+    ["1.6.0", "2026-12-28", ["Klavyenin üstüne geniş bir tahmin düğmesi eklendi; silme tuşu sağ alta taşındı.", "Gizlilik politikası ve çerez bilgilendirmesi sayfaları eklendi.", "Hesap ve oyun verilerini kalıcı olarak silme seçeneği geldi."]],
+    ["1.5.1", "2026-12-28", ["Ana sayfada günün saatine ve takma ada göre selamlama.", "İstatistiklerden bulmacaya dönmek için yeni düğme.", "Arşiv ve istatistik düğmeleri renklendirildi."]],
+    ["1.5.0", "2026-12-28", ["İstatistikler açılır pencere yerine renkli ve hareketli bir sayfa oldu.", "Yeni yeşil H simgesi."]],
+    ["1.4.2", "2026-12-28", ["Kırmızı bir harfin başka bir yerde yeniden kullanılması da istatistiklere eklendi."]],
+    ["1.4.1", "2026-12-28", ["Aynı yere tekrar yazılan sarı ve kırmızı harflerin istatistiği eklendi."]],
+    ["1.4.0", "2026-12-28", ["Bulmaca bitince açılan ana sayfa ve yeni bulmacaya geri sayım.", "Geçmiş bulmacaları çözmek için arşiv takvimi.", "Daha fazla istatistik ve bağlantı paylaşımında görsel önizleme."]],
+    ["1.3.5", "2026-12-28", ["Oyun harfle.tr adresine taşındı."]],
+    ["1.3.4", "2026-12-27", ["Günlük sıralamanın yerini haftalık sıralama aldı."]],
+    ["1.3.3", "2026-12-27", ["Ayıklama sırasında çıkan yaygın kelimeler tahmin listesine geri eklendi."]],
+    ["1.3.2", "2026-12-27", ["Anlamı olmayan veya sözlükte bulunmayan kelimeler tahmin listesinden çıkarıldı."]],
+    ["1.3.1", "2026-12-27", ["Kelime listesini ayıklamak için perde arkasında geçici bir araç kullanıldı."]],
+    ["1.3.0", "2026-12-27", ["Tahmin edilen bir kelimeye dokununca Vikisözlük'teki kısa anlamı görünüyor."]],
+    ["1.2.2", "2026-12-27", ["Paylaşım metnine bulmaca numarası, tarih ve emojiler eklendi."]],
+    ["1.2.1", "2026-12-26", ["Kutu çevirme, zıplama ve kutlama gibi görsel efektler."]],
+    ["1.2.0", "2026-12-26", ["Hızlı çözenlere bonus: 1 dakika içinde +2, 3 dakika içinde +1 puan.", "Seri bonusu: üst üste 3. galibiyetten itibaren +1, 7.'den itibaren +2 puan."]],
+    ["1.1.4", "2026-12-26", ["Giriş hatırlatması paylaş düğmesinin üstüne taşındı."]],
+    ["1.1.3", "2026-12-26", ["Oyun rehberi yazıldı."]],
+    ["1.1.2", "2026-12-26", ["Google ile giriş, Google'ın kendi düğmesiyle yapılıyor."]],
+    ["1.1.1", "2026-12-26", ["Giriş ve sıralama özellikleri etkinleştirildi."]],
+    ["1.1.0", "2026-12-26", ["Harf ve sonuç ses efektleri.", "Çözüm süresi tutulmaya başlandı.", "İstatistikler ayrıntılandırıldı."]],
+    ["1.0.2", "2026-12-26", ["Paylaşım metnine kaçıncı tahminde bilindiğini söyleyen bir cümle eklendi."]],
+    ["1.0.1", "2026-12-26", ["Satırdaki kutulara dokunup harf düzeltme.", "Tam Türkçe Q klavye."]],
+    ["1.0.0", "2026-12-26", ["Harfle'nin ilk sürümü: günlük Türkçe kelime bulmacası.", "Türkçe ekran klavyesi, renkli ipuçları, istatistik ve seri takibi.", "Google ile giriş ve sıralama tablosu."]]
+  ]
+};
