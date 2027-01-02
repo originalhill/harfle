@@ -78,7 +78,9 @@
 @keyframes sway { 50% { transform: rotate(4deg); } }
 @keyframes puff { from { opacity: .9; } to { opacity: 0; transform: translate(8px, -6px); } }
 @media (prefers-reduced-motion: reduce) { .fly, .bob, .sway, .puff { animation: none; } }
-.gz header .mute { width: 68px; height: 34px; font-size: 18px; text-align: right; }
+.gz header .tools { width: 68px; display: flex; justify-content: flex-end; }
+.gz header .tools button { width: 34px; height: 34px; border-radius: 8px; font-size: 18px; font-weight: 800; }
+#gz-help p { margin-bottom: 10px; }
 
 /* Süslü çark: ortası porselen gibi açık (koyu temada lacivert) */
 #play #wheel { border: 0; background: radial-gradient(circle, #fff 0 45%, #fdf3e1 90%); box-shadow: 0 0 0 1px #0002, 0 8px 22px #0005; }

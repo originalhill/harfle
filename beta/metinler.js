@@ -114,7 +114,7 @@ window.HARFLE_TEXT = {
     anlat: "Harfleri parmağınla birleştir, kelimeleri bul!",
     sehirler: ["İstanbul", "Edirne"],
     bolum: "{sehir} · {no}/{toplam}",
-    kilitli: "Önce bir önceki şehri bitir",
+    kilitli: "Bu şehre az kaldı! {sehir} bölümleri bitince açılacak 🙂",
     sesAc: "Sesi aç",
     sesKapat: "Sesi kapat",
     oyna: "{sehir} {no}. bölüm: oyna",                     // kisa
@@ -134,6 +134,13 @@ window.HARFLE_TEXT = {
     siradaki: "Sıradaki şehir: {sehir}",
     sonraki: "Sonraki bölüm",                              // kisa
     devam: "Haritaya dön",                                 // kisa
+    nasilBaslik: "Nasıl oynanır?",
+    nasilGiris: "<b>Kelimeleri bul, dünyayı gez!</b><br><br>1. Parmağını harflerin üstünde kaydır.<br>2. Bir kelime yap ve parmağını kaldır.<br>3. Kelime bulmacada varsa kutulara yazılır.<br>4. Bütün kutuları doldur!",
+    nasilKelime: "Kelimeler en az 3 harfli olur.",
+    nasilDokun: "İstersen harflere tek tek dokunabilirsin. Bitince çarkın boş bir yerine dokun.",
+    nasilDugme: "<b>💡 İpucu:</b> Bir harfi açar. Her bölümde 3 hakkın var.<br><b>🔀 Karıştır:</b> Harflerin yerini değiştirir.<br><b>⭐ Ekstra:</b> Bulmacada olmayan gerçek bir kelime buldun!<br><b>🔊 Ses:</b> Sesi açar ya da kapatır.",
+    nasilHarita: "<b>🗺 Harita</b><br>Her şehirde 10 bölüm var. Hepsini bitirince yeni şehir açılır.",
+    anladim: "Hadi başlayalım!",                           // kisa
     cark: "Harf çarkı",
     bulmaca: "Bulmaca"
   },

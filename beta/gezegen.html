@@ -7,15 +7,18 @@
   <title>Harfle Dünya Turu</title>
   <link rel="icon" href="../favicon.png">
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=2.0.0b5">
-  <link rel="stylesheet" href="gezegen.css?v=2.0.0b5">
+  <link rel="stylesheet" href="style.css?v=2.0.0b7">
+  <link rel="stylesheet" href="gezegen.css?v=2.0.0b7">
 </head>
 <body class="gz">
   <span class="beta-tag">BETA</span>
   <header>
     <a class="back" id="back" href="./#menu"></a>
     <h1 id="title"></h1>
-    <button type="button" class="mute" id="mute"></button>
+    <span class="tools">
+      <button type="button" id="help-open" data-t-aria="gezegen.nasilBaslik" data-t-title="gezegen.nasilBaslik">?</button>
+      <button type="button" id="mute"></button>
+    </span>
   </header>
   <div id="toast" role="status" aria-live="polite"></div>
 
@@ -45,6 +48,18 @@
     <p class="muted" id="extra"></p>
   </section>
 
+  <dialog id="gz-help">
+    <form method="dialog"><button class="close" data-t-aria="genel.kapat">✕</button></form>
+    <h2 data-t="gezegen.nasilBaslik"></h2>
+    <p data-t-html="gezegen.nasilGiris"></p>
+    <p class="ex"><span class="mini correct">K</span><span class="mini correct">O</span><span class="mini correct">L</span></p>
+    <p data-t-html="gezegen.nasilKelime"></p>
+    <p data-t-html="gezegen.nasilDokun"></p>
+    <p data-t-html="gezegen.nasilDugme"></p>
+    <p data-t-html="gezegen.nasilHarita"></p>
+    <form method="dialog"><button class="primary" data-t="gezegen.anladim"></button></form>
+  </dialog>
+
   <dialog id="city">
     <form method="dialog"><button class="close" data-t-aria="genel.kapat">✕</button></form>
     <h2 id="city-title"></h2>
@@ -59,11 +74,11 @@
   </dialog>
   <canvas id="confetti" aria-hidden="true"></canvas>
 
-  <script src="metinler.js?v=2.0.0b5"></script>
+  <script src="metinler.js?v=2.0.0b7"></script>
   <script src="../metin-yukle.js?v=1.10.1"></script>
-  <script src="gezegen-bolumler.js?v=2.0.0b5"></script>
-  <script src="gezegen-harita.js?v=2.0.0b5"></script>
-  <script src="gezegen-manzara.js?v=2.0.0b5"></script>
-  <script src="gezegen.js?v=2.0.0b5"></script>
+  <script src="gezegen-bolumler.js?v=2.0.0b7"></script>
+  <script src="gezegen-harita.js?v=2.0.0b7"></script>
+  <script src="gezegen-manzara.js?v=2.0.0b7"></script>
+  <script src="gezegen.js?v=2.0.0b7"></script>
 </body>
 </html>

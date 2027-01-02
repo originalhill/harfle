@@ -77,6 +77,8 @@
     showMute(); SFX.tap();
   });
   showMute();
+  $("help-open").addEventListener("click", () => { $("help-open").blur(); $("gz-help").showModal(); });
+  $("gz-help").addEventListener("click", e => { if (e.target === $("gz-help")) $("gz-help").close(); });
 
   let toastTimer;
   function toast(text) {
@@ -108,7 +110,7 @@
       const stop = el("button", { type: "button", className: "stop" + (done ? " done" : here ? " now" : ""), textContent: done ? "✓" : c <= now ? `${doneIn(c)}/${PER_CITY}` : "🔒" },
         el("span", { textContent: CITIES[c] }));
       stop.setAttribute("aria-label", CITIES[c]);
-      stop.onclick = () => c <= now ? openCity(c) : toast(T("gezegen.kilitli"));
+      stop.onclick = () => c <= now ? openCity(c) : toast(T("gezegen.kilitli", { sehir: CITIES[now] }));
       $("map").append(stop);
     });
     applyZoom();
@@ -367,10 +369,12 @@
   $("won-next-level").addEventListener("click", () => { $("won").close(); openLevel(index + 1); });
   $("back").addEventListener("click", e => { if (level) { e.preventDefault(); history.back(); } });
   addEventListener("pageshow", e => { if (e.persisted && !level) showMap(); });
-  addEventListener("popstate", () => { $("won").close(); $("city").close(); showMap(); });
+  addEventListener("popstate", () => { $("won").close(); $("city").close(); $("gz-help").close(); showMap(); });
   // Ana sayfadaki "Oyna" doğrudan sıradaki bölümü açar (geri tuşu haritaya döner)
   const direct = location.hash === "#oyna";
   history.replaceState(null, "", location.pathname);
   showMap();
   if (direct && !allDone()) openLevel(current());
+  // İlk gelişte kısa anlatım açılır; sonra "?" düğmesinden
+  if (!read("harfle-beta:gezegen:seen", false)) { $("gz-help").showModal(); write("harfle-beta:gezegen:seen", true); }
 })();
