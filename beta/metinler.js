@@ -94,16 +94,21 @@ window.HARFLE_TEXT = {
     bildin: "Bugünün kelimesini {sayi} tahminde bildin. 🎉",
     bilemedin: "Bugünün kelimesini bulamadın. Yarın yine dene!",
     kalanSure: "Yeni bulmacaya kalan süre",
-    coz: "Bugünün bulmacasını çöz",                       // kisa
-    gor: "Bugünün bulmacasını gör",                       // kisa
+    coz: "▶ Bugünün bulmacasını çöz",                       // kisa
+    gor: "Sonucu gör",                       // kisa
     arsiv: "🗓 Arşiv",
     istatistikler: "📊 İstatistikler",
-    gezegen: "🌍 Gezegen Harfle"
+    gunlukBaslik: "Günlük Kelime",
+    turBaslik: "Harfle Dünya Turu",
+    turOyna: "▶ Oyna",                                     // kisa
+    turDurum: "Sıradaki: {sehir}, {no}. bölüm",
+    turBitti: "Bütün bölümleri bitirdin!",
+    harita: "🗺 Harita"                                    // kisa
   },
 
   // Harf çarkı + çapraz bulmaca oyunu (günlük kelimeden ayrı)
   gezegen: {
-    baslik: "Gezegen Harfle",
+    baslik: "Harfle Dünya Turu",
     geri: "‹ Geri",
     harita: "‹ Harita",
     anlat: "Harfleri parmağınla birleştir, kelimeleri bul!",
@@ -393,7 +398,7 @@ window.HARFLE_TEXT = {
   // Yeni özellik ortadaki sayıyı (1.9.3 → 1.10.0), küçük düzeltme sondakini (1.9.3 → 1.9.4) artırır.
   // Yeni satır EN ÜSTE eklenir; HTML dosyalarındaki ?v= değerleri de güncellenir.
   surumNotlari: [
-    ["2.0.0 beta", "2027-01-02", ["Yeni oyun: Gezegen Harfle. Harf çarkıyla bulmaca çöz, İstanbul'dan yola çık.", "İstanbul ve Edirne'de 10'ar bölüm, dünya haritası.", "Şehre özel arka plan çizimleri ve ses efektleri."]],
+    ["2.0.0 beta", "2027-01-02", ["Yeni oyun: Harfle Dünya Turu. Harf çarkıyla bulmaca çöz, İstanbul'dan yola çık.", "İstanbul ve Edirne'de 10'ar bölüm, dünya haritası.", "Şehre özel arka plan çizimleri ve ses efektleri.", "Yeni ana sayfa: her oyunun kendi kartı."]],
     ["1.10.0", "2027-01-01", ["Pazar günleri artık 7 harfli kelime: ilk denemede bilene 5 altın.", "6 harfli kelimeler +2, 7 harfli kelimeler +4 puan kazandırıyor.", "Uzun kelimelerde hız bonusu için daha çok süre var.", "İstatistiklerde 5, 6 ve 7 harfli kelimeler ayrı ayrı görünüyor."]],
     ["1.9.5", "2027-01-01", ["\"Nasıl oynanır?\" ve altın sayfaları daha sade bir dille yeniden yazıldı."]],
     ["1.9.4", "2027-01-01", ["Perde arkası: oyundaki bütün yazılar tek bir dosyada toplandı."]],

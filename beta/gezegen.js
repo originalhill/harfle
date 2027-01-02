@@ -366,7 +366,11 @@
   $("won-ok").addEventListener("click", () => { $("won").close(); view = null; history.back(); });
   $("won-next-level").addEventListener("click", () => { $("won").close(); openLevel(index + 1); });
   $("back").addEventListener("click", e => { if (level) { e.preventDefault(); history.back(); } });
+  addEventListener("pageshow", e => { if (e.persisted && !level) showMap(); });
   addEventListener("popstate", () => { $("won").close(); $("city").close(); showMap(); });
-  history.replaceState(null, "");
+  // Ana sayfadaki "Oyna" doğrudan sıradaki bölümü açar (geri tuşu haritaya döner)
+  const direct = location.hash === "#oyna";
+  history.replaceState(null, "", location.pathname);
   showMap();
+  if (direct && !allDone()) openLevel(current());
 })();

@@ -665,7 +665,20 @@
     $("daylabel").textContent = d === DAY ? T("ust.gun", { gun: DAY, uzunluk: answer.length }) : T("ust.arsivGunu", { tarih: dateOf(d), uzunluk: answer.length });
   }
 
+  // Dünya Turu kartı: kaçıncı bölümde kalındı
+  function renderTour() {
+    const save = read("harfle-beta:gezegen2", {}), cities = T("gezegen.sehirler"), total = cities.length * 10;
+    let next = 0;
+    while (next < total && save[next]?.done) next++;
+    $("tour-art").innerHTML = window.GEZEGEN_MANZARA[Math.min(cities.length - 1, next / 10 | 0)].art;
+    $("tour-status").textContent = next < total ? T("anaSayfa.turDurum", { sehir: cities[next / 10 | 0], no: next % 10 + 1 }) : T("anaSayfa.turBitti");
+    $("tour-bar").style.width = `${next * 100 / total}%`;
+    $("tour-play").href = next < total ? "gezegen.html#oyna" : "gezegen.html";
+  }
+  addEventListener("pageshow", e => { if (e.persisted) renderTour(); });   // geri tuşuyla dönünce tazele
+
   function renderHome() {
+    renderTour();
     const g = games[DAY];
     const hour = new Date().getHours();
     const hello = T("anaSayfa." + (hour >= 5 && hour < 12 ? "gunaydin" : hour >= 12 && hour < 18 ? "iyiGunler" : hour >= 18 && hour < 22 ? "iyiAksamlar" : "iyiGeceler"));

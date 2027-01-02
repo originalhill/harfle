@@ -9,7 +9,7 @@
   <link rel="icon" href="../favicon.png">
   <link rel="apple-touch-icon" href="../favicon.png">
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=2.0.0b4">
+  <link rel="stylesheet" href="style.css?v=2.0.0b5">
 </head>
 <body>
   <span class="beta-tag">BETA</span>
@@ -33,12 +33,30 @@
   <div id="keyboard" data-t-aria="oyun.klavye"></div>
   <section id="home">
     <p id="home-hello"></p>
-    <h2 id="home-title"></h2>
-    <p class="countdown"><span data-t="anaSayfa.kalanSure"></span><b id="home-countdown">--:--:--</b></p>
-    <button type="button" class="primary" id="home-today"></button>
-    <button type="button" class="primary tint blue" id="home-archive" data-t="anaSayfa.arsiv"></button>
-    <button type="button" class="primary tint orange" id="home-stats" data-t="anaSayfa.istatistikler"></button>
-    <a class="primary tint planet" href="gezegen.html" data-t="anaSayfa.gezegen"></a>
+
+    <article class="game daily">
+      <div class="game-art" aria-hidden="true"><i class="ink">H</i><i class="green">A</i><i class="orange">R</i><i class="ink">F</i><i class="orange">L</i><i class="green">E</i></div>
+      <h3 data-t="anaSayfa.gunlukBaslik"></h3>
+      <p id="home-title"></p>
+      <p class="countdown"><span data-t="anaSayfa.kalanSure"></span> <b id="home-countdown">--:--:--</b></p>
+      <button type="button" class="play" id="home-today"></button>
+      <div class="subs">
+        <button type="button" id="home-archive" data-t="anaSayfa.arsiv"></button>
+        <button type="button" id="home-stats" data-t="anaSayfa.istatistikler"></button>
+      </div>
+    </article>
+
+    <article class="game tour">
+      <div class="game-art" aria-hidden="true"><svg id="tour-art" viewBox="0 30 400 144" preserveAspectRatio="xMidYMax meet"></svg></div>
+      <h3 data-t="anaSayfa.turBaslik"></h3>
+      <p id="tour-status"></p>
+      <div class="bar-track"><span id="tour-bar"></span></div>
+      <a class="play" id="tour-play" href="gezegen.html#oyna" data-t="anaSayfa.turOyna"></a>
+      <div class="subs">
+        <a href="gezegen.html" data-t="anaSayfa.harita"></a>
+        <button type="button" disabled data-t="anaSayfa.istatistikler"></button>
+      </div>
+    </article>
   </section>
   <section id="stats" aria-labelledby="stats-title">
     <div class="page">
@@ -187,12 +205,13 @@
     </form>
   </dialog>
 
-  <script src="metinler.js?v=2.0.0b4"></script>
+  <script src="metinler.js?v=2.0.0b5"></script>
   <script src="../metin-yukle.js?v=1.10.0"></script>
-  <script src="config.js?v=2.0.0b4"></script>
-  <script src="../words.js?v=2.0.0b4"></script>
-  <script src="../words6.js?v=2.0.0b4"></script>
-  <script src="../words7.js?v=2.0.0b4"></script>
-  <script src="app.js?v=2.0.0b4"></script>
+  <script src="config.js?v=2.0.0b5"></script>
+  <script src="../words.js?v=2.0.0b5"></script>
+  <script src="../words6.js?v=2.0.0b5"></script>
+  <script src="../words7.js?v=2.0.0b5"></script>
+  <script src="gezegen-manzara.js?v=2.0.0b5"></script>
+  <script src="app.js?v=2.0.0b5"></script>
 </body>
 </html>
