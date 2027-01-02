@@ -107,10 +107,11 @@ window.HARFLE_TEXT = {
     geri: "‹ Geri",
     harita: "‹ Harita",
     anlat: "Harfleri parmağınla birleştir, kelimeleri bul!",
-    sehirler: ["İstanbul", "Edirne", "Filibe", "Sofya", "Niş", "Belgrad", "Budapeşte", "Viyana", "Prag", "Berlin"],
+    sehirler: ["İstanbul", "Edirne"],
     bolum: "{sehir} · {no}/{toplam}",
     kilitli: "Önce bir önceki şehri bitir",
-    yakinda: "Bu şehir yakında açılacak",
+    sesAc: "Sesi aç",
+    sesKapat: "Sesi kapat",
     oyna: "{sehir} {no}. bölüm: oyna",                     // kisa
     bitti: "Hazır bölümlerin hepsini bitirdin! Yenileri yolda.",
     yakinlas: "Yakınlaştır",
@@ -392,7 +393,7 @@ window.HARFLE_TEXT = {
   // Yeni özellik ortadaki sayıyı (1.9.3 → 1.10.0), küçük düzeltme sondakini (1.9.3 → 1.9.4) artırır.
   // Yeni satır EN ÜSTE eklenir; HTML dosyalarındaki ?v= değerleri de güncellenir.
   surumNotlari: [
-    ["2.0.0 beta", "2027-01-02", ["Yeni oyun: Gezegen Harfle. Harf çarkıyla bulmaca çöz, İstanbul'dan Avrupa'ya gez.", "İstanbul ve Edirne'de 10'ar bölüm, dünya haritası."]],
+    ["2.0.0 beta", "2027-01-02", ["Yeni oyun: Gezegen Harfle. Harf çarkıyla bulmaca çöz, İstanbul'dan yola çık.", "İstanbul ve Edirne'de 10'ar bölüm, dünya haritası.", "Şehre özel arka plan çizimleri ve ses efektleri."]],
     ["1.10.0", "2027-01-01", ["Pazar günleri artık 7 harfli kelime: ilk denemede bilene 5 altın.", "6 harfli kelimeler +2, 7 harfli kelimeler +4 puan kazandırıyor.", "Uzun kelimelerde hız bonusu için daha çok süre var.", "İstatistiklerde 5, 6 ve 7 harfli kelimeler ayrı ayrı görünüyor."]],
     ["1.9.5", "2027-01-01", ["\"Nasıl oynanır?\" ve altın sayfaları daha sade bir dille yeniden yazıldı."]],
     ["1.9.4", "2027-01-01", ["Perde arkası: oyundaki bütün yazılar tek bir dosyada toplandı."]],

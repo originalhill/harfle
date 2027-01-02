@@ -7,15 +7,15 @@
   <title>Gezegen Harfle</title>
   <link rel="icon" href="../favicon.png">
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=2.0.0b2">
-  <link rel="stylesheet" href="gezegen.css?v=2.0.0b2">
+  <link rel="stylesheet" href="style.css?v=2.0.0b3">
+  <link rel="stylesheet" href="gezegen.css?v=2.0.0b3">
 </head>
 <body class="gz">
   <span class="beta-tag">BETA</span>
   <header>
     <a class="back" id="back" href="./#menu"></a>
     <h1 id="title"></h1>
-    <span class="spacer"></span>
+    <button type="button" class="mute" id="mute"></button>
   </header>
   <div id="toast" role="status" aria-live="polite"></div>
 
@@ -34,6 +34,7 @@
   </section>
 
   <section id="play" hidden>
+    <div id="scene" aria-hidden="true"><div class="ground"></div><svg viewBox="0 0 400 190"></svg></div>
     <div id="board-wrap"><div id="cross" data-t-aria="gezegen.bulmaca"></div></div>
     <p id="word" aria-live="polite"></p>
     <div class="controls">
@@ -58,10 +59,11 @@
   </dialog>
   <canvas id="confetti" aria-hidden="true"></canvas>
 
-  <script src="metinler.js?v=2.0.0b2"></script>
+  <script src="metinler.js?v=2.0.0b3"></script>
   <script src="../metin-yukle.js?v=1.10.0"></script>
-  <script src="gezegen-bolumler.js?v=2.0.0b2"></script>
-  <script src="gezegen-harita.js?v=2.0.0b2"></script>
-  <script src="gezegen.js?v=2.0.0b2"></script>
+  <script src="gezegen-bolumler.js?v=2.0.0b3"></script>
+  <script src="gezegen-harita.js?v=2.0.0b3"></script>
+  <script src="gezegen-manzara.js?v=2.0.0b3"></script>
+  <script src="gezegen.js?v=2.0.0b3"></script>
 </body>
 </html>

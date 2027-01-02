@@ -3,7 +3,6 @@
   const LEVELS = window.GEZEGEN_BOLUMLER, MAP = window.GEZEGEN_HARITA, CITIES = T("gezegen.sehirler");
   const HINTS = 3;                                  // her bölümde ücretsiz ipucu
   const PER_CITY = 10;
-  const OPEN = Math.ceil(LEVELS.length / PER_CITY);  // bölümü hazır olan şehir sayısı
   const STORE = "harfle-beta:gezegen2";             // asıl siteye taşınırken "harfle:gezegen" olacak
   const $ = id => document.getElementById(id);
   const upper = s => s.toLocaleUpperCase("tr-TR");
@@ -19,17 +18,65 @@
   const persist = () => write(STORE, save);
   const current = () => { const i = LEVELS.findIndex((_, n) => !save[n]?.done); return i < 0 ? LEVELS.length - 1 : i; };
 
-  // ---------- Ses ----------
-  let audio;
-  function beep(freq, time = .08, delay = 0) {
-    if (settings.sound === false) return;
+  // ---------- Ses efektleri (dosya yok, tarayıcıda üretilir) ----------
+  let audio, noiseBuffer;
+  const ready = () => {
+    if (settings.sound === false) return null;
     try {
-      audio ||= new AudioContext();
-      const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + delay;
-      o.frequency.value = freq; g.gain.setValueAtTime(.08, at); g.gain.exponentialRampToValueAtTime(.001, at + time);
-      o.connect(g).connect(audio.destination); o.start(at); o.stop(at + time);
-    } catch { /* ses yoksa sessiz devam */ }
+      audio ||= new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      return audio;
+    } catch { return null; }
+  };
+  // Tek nota: freq'ten (varsa) to'ya kayar
+  function tone(freq, { at = 0, time = .12, type = "sine", volume = .18, to } = {}) {
+    const a = ready(); if (!a) return;
+    const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + at;
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t + time);
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(volume, t + .01);
+    g.gain.exponentialRampToValueAtTime(.0001, t + time);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + time + .02);
   }
+  // Hışırtı (karıştırma)
+  function whoosh() {
+    const a = ready(); if (!a) return;
+    if (!noiseBuffer) {
+      noiseBuffer = a.createBuffer(1, a.sampleRate * .35, a.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime;
+    s.buffer = noiseBuffer; f.type = "bandpass"; f.Q.value = 1.2;
+    f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(3000, t + .3);
+    g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.0001, t + .33);
+    s.connect(f).connect(g).connect(a.destination); s.start(t);
+  }
+  const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319];       // her harfte bir nota yukarı
+  const SFX = {
+    pick: n => tone(SCALE[n - 1] || 1319, { time: .13, type: "triangle" }),
+    unpick: () => tone(440, { time: .08, type: "triangle", to: 300 }),
+    word: () => [659, 831, 988, 1319].forEach((f, i) => tone(f, { at: i * .07, time: .28, type: "triangle" })),
+    extra: () => [1568, 2093, 2637].forEach((f, i) => tone(f, { at: i * .06, time: .22, volume: .12 })),
+    again: () => [0, .11].forEach(at => tone(392, { at, time: .09, type: "triangle" })),
+    wrong: () => tone(220, { time: .28, type: "sawtooth", to: 110, volume: .12 }),
+    hint: () => [880, 1175, 1760].forEach((f, i) => tone(f, { at: i * .09, time: .3, volume: .12 })),
+    tap: () => tone(600, { time: .06, type: "triangle", to: 900 }),
+    win: () => [[523, 0], [659, .12], [784, .24], [1047, .36], [784, .52], [1047, .64]].forEach(([f, at]) => tone(f, { at, time: at > .6 ? .6 : .2, type: "triangle", volume: .2 }))
+  };
+  // Başlıktaki aç/kapat düğmesi (ana oyunun "Ses efektleri" ayarıyla ortak)
+  function showMute() {
+    const on = settings.sound !== false;
+    $("mute").textContent = on ? "🔊" : "🔇";
+    $("mute").setAttribute("aria-label", T(on ? "gezegen.sesKapat" : "gezegen.sesAc"));
+  }
+  $("mute").addEventListener("click", () => {
+    settings.sound = settings.sound === false;
+    write("harfle-beta:settings", settings);
+    showMute(); SFX.tap();
+  });
+  showMute();
 
   let toastTimer;
   function toast(text) {
@@ -57,16 +104,16 @@
       <polyline class="route" points="${line(MAP.sehirler)}"/>
       <polyline class="route walked" points="${line(MAP.sehirler.slice(0, now + 1))}"/></svg>`;
     MAP.sehirler.forEach((_, c) => {
-      const ready = c < OPEN, done = ready && doneIn(c) === PER_CITY, here = ready && c === now && !done;
-      const stop = el("button", { type: "button", className: "stop" + (done ? " done" : here ? " now" : ""), textContent: done ? "✓" : ready && c <= now ? `${doneIn(c)}/${PER_CITY}` : "🔒" },
+      const done = doneIn(c) === PER_CITY, here = c === now && !done;
+      const stop = el("button", { type: "button", className: "stop" + (done ? " done" : here ? " now" : ""), textContent: done ? "✓" : c <= now ? `${doneIn(c)}/${PER_CITY}` : "🔒" },
         el("span", { textContent: CITIES[c] }));
       stop.setAttribute("aria-label", CITIES[c]);
-      stop.onclick = () => !ready ? toast(T("gezegen.yakinda")) : c <= now ? openCity(c) : toast(T("gezegen.kilitli"));
+      stop.onclick = () => c <= now ? openCity(c) : toast(T("gezegen.kilitli"));
       $("map").append(stop);
     });
     applyZoom();
     $("go").textContent = all ? T("gezegen.bitti") : T("gezegen.oyna", { sehir: CITIES[now], no: current() % PER_CITY + 1 });
-    $("go").onclick = () => all ? openCity(OPEN - 1) : openLevel(current());
+    $("go").onclick = () => all ? openCity(CITIES.length - 1) : openLevel(current());
   }
 
   function applyZoom() {
@@ -111,6 +158,7 @@
 
   // Şehrin 10 bölümü
   function openCity(c) {
+    SFX.tap();
     const now = current();
     $("city-title").textContent = CITIES[c];
     $("city-levels").replaceChildren(...LEVELS.slice(c * PER_CITY, (c + 1) * PER_CITY).map((_, n) => {
@@ -136,6 +184,10 @@
 
   function openLevel(i) {
     if (!level) { view = middle(); history.pushState({ level: i }, ""); }
+    SFX.tap();
+    const scene = window.GEZEGEN_MANZARA[i / PER_CITY | 0];
+    $("scene").className = scene.name;
+    $("scene").querySelector("svg").innerHTML = scene.art;
     index = i; level = LEVELS[i]; letters = [...level.letters]; picked = [];
     $("map-view").hidden = true; $("play").hidden = false;
     $("title").textContent = label(i);
@@ -198,8 +250,8 @@
   }
   function pick(i) {
     if (i < 0) return;
-    if (picked.length > 1 && picked[picked.length - 2] === i) { picked.pop(); moved = true; }      // geri kaydırınca sil
-    else if (!picked.includes(i)) { picked.push(i); beep(320 + picked.length * 60); }
+    if (picked.length > 1 && picked[picked.length - 2] === i) { picked.pop(); moved = true; SFX.unpick(); }      // geri kaydırınca sil
+    else if (!picked.includes(i)) { picked.push(i); SFX.pick(picked.length); }
   }
   // Kaydırarak ya da harflere tek tek dokunup sonda ilk harfe yeniden dokunarak / boşluğa dokunarak yazılır
   $("wheel").addEventListener("pointerdown", e => {
@@ -237,16 +289,16 @@
       p.found.push(word); persist();
       done();
       renderBoard(cellsOf(hit).map(c => c.key).filter(k => !before.has(k)));
-      [520, 660, 880].forEach((f, i) => beep(f, .15, i * .08));
+      SFX.word();
       check();
-    } else if (hit || p.extra.includes(word)) { done(); toast(T("gezegen.zatenBulundu")); }
+    } else if (hit || p.extra.includes(word)) { done(); SFX.again(); toast(T("gezegen.zatenBulundu")); }
     else if (level.bonus.split(" ").includes(word)) {
       p.extra.push(word); persist(); done(); renderBoard();
-      toast(T("gezegen.ekstraBulundu")); beep(760, .2);
+      toast(T("gezegen.ekstraBulundu")); SFX.extra();
     } else {
       showWord();
       $("word").textContent = upper(word);
-      $("word").classList.add("shake"); beep(140, .25);
+      $("word").classList.add("shake"); SFX.wrong();
       setTimeout(() => { $("word").classList.remove("shake"); if (!picked.length) $("word").textContent = ""; }, 450);
     }
   }
@@ -269,7 +321,7 @@
       $("won-next-level").hidden = i + 1 >= LEVELS.length;
       $("won").showModal();
       confetti();
-      [523, 659, 784, 1047].forEach((f, n) => beep(f, .25, n * .13));
+      SFX.win();
     }, 900);
   }
   function renderBoardIfNeeded(complete) {
@@ -280,7 +332,7 @@
   $("shuffle").addEventListener("click", () => {
     const old = order.join();
     do order.sort(() => Math.random() - .5); while (order.join() === old);
-    picked = []; place(); showWord();
+    picked = []; place(); showWord(); whoosh();
   });
 
   $("hint").addEventListener("click", () => {
@@ -290,6 +342,7 @@
     if (p.used >= HINTS) return toast(T("gezegen.ipucuBitti"));
     const key = hidden[Math.random() * hidden.length | 0];
     p.used++; p.hints.push(key); persist();
+    SFX.hint();
     renderBoard([key]); check();
   });
 

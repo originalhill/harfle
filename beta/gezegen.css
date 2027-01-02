@@ -55,3 +55,27 @@
 #extra { font-size: 12px; padding: 6px 0 max(10px, env(safe-area-inset-bottom)); }
 #won { text-align: center; }
 #won .link { margin-top: 12px; font-size: 13px; }
+
+/* Şehir manzarası (bulmacanın arkasında) */
+#play { --size: min(260px, calc(100vw - 132px), 36dvh); position: relative; isolation: isolate; overflow: hidden; }
+#wheel { --size: inherit; }
+#scene { position: absolute; inset: 0; z-index: -1; pointer-events: none; --line: calc(var(--size) + 34px); background: linear-gradient(#bfe3fb, #fdeed6 calc(100% - var(--line))); }
+#scene .ground { position: absolute; left: 0; right: 0; bottom: 0; height: var(--line); }
+#scene.istanbul .ground { background: linear-gradient(#5fa8d3, #2f6f9f); }
+#scene.edirne .ground { background: linear-gradient(#7db7cf 0 22px, #8cbf6a 22px, #5f9e52); }
+#scene svg { position: absolute; left: 50%; bottom: calc(var(--line) - 34px); width: min(100%, 520px); transform: translateX(-50%); overflow: visible; }
+.dark #scene { background: linear-gradient(#0d1730, #2c3b63 calc(100% - var(--line))); }
+.dark #scene svg, .dark #scene .ground { filter: brightness(.6); }
+#play .cell { box-shadow: 0 2px 6px #0003; }
+#play #wheel { box-shadow: 0 6px 20px #0004; }
+#play #extra:not(:empty) { margin: 4px 0 max(6px, env(safe-area-inset-bottom)); padding: 2px 10px; border-radius: 10px; background: var(--card); }
+.fly { animation: fly 4s ease-in-out infinite; }
+.bob { animation: bob 3.2s ease-in-out infinite; }
+.sway { animation: sway 3.5s ease-in-out infinite; }
+.puff { animation: puff 2.6s ease-out infinite; }
+@keyframes fly { 50% { transform: translate(9px, -6px) scaleY(.75); } }
+@keyframes bob { 50% { transform: translate(-10px, 2.5px); } }
+@keyframes sway { 50% { transform: rotate(4deg); } }
+@keyframes puff { from { opacity: .9; } to { opacity: 0; transform: translate(8px, -6px); } }
+@media (prefers-reduced-motion: reduce) { .fly, .bob, .sway, .puff { animation: none; } }
+.gz header .mute { width: 68px; height: 34px; font-size: 18px; text-align: right; }
