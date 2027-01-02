@@ -6,21 +6,34 @@
 #play[hidden], #map-view[hidden] { display: none; }
 
 /* Harita */
-#map-scroll { flex: 1; width: 100%; min-height: 0; overflow: auto; background: #a9d6f5; overscroll-behavior: contain; }
-#map { position: relative; width: 1000px; height: 1000px; }
-#map svg { position: absolute; inset: 0; }
-#map .land { fill: #d9ecbf; stroke: #9dbb7c; stroke-width: 1.2; }
-#map .route { fill: none; stroke: #8a6d3b; stroke-width: 3; stroke-dasharray: 2 9; stroke-linecap: round; }
+.map-box { position: relative; flex: 1; width: 100%; min-height: 0; }
+#map-scroll { position: absolute; inset: 0; overflow: auto; background: #a9d6f5; overscroll-behavior: contain; scrollbar-width: none; cursor: grab; }
+#map-scroll::-webkit-scrollbar { display: none; }
+#map-scroll.grabbing { cursor: grabbing; user-select: none; }
+#map { position: relative; overflow: hidden; }
+#map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#map .land { fill: #d9ecbf; stroke: #9dbb7c; stroke-width: 1; vector-effect: non-scaling-stroke; }
+#map .route { fill: none; stroke: #8a6d3b; stroke-width: 3; stroke-dasharray: 2 9; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 #map .route.walked { stroke: #d9480f; stroke-width: 5; }
-.stop { position: absolute; width: 44px; height: 44px; margin: -22px; border-radius: 50%; border: 3px solid #fff; background: #8b93a3; color: #fff; font-weight: 800; box-shadow: 0 3px 8px #0005; }
+.stop { position: absolute; width: 46px; height: 46px; margin: -23px; border-radius: 50%; border: 3px solid #fff; background: #8b93a3; color: #fff; font-weight: 800; font-size: 13px; box-shadow: 0 3px 8px #0005; }
 .stop.done { background: var(--correct); }
-.stop.now { background: #e8930a; animation: pulse 1.4s ease-in-out infinite; }
+.stop.now { background: #e8930a; z-index: 1; animation: pulse 1.4s ease-in-out infinite; }
 .stop span { position: absolute; top: 44px; left: 50%; transform: translateX(-50%); padding: 1px 7px; border-radius: 8px; background: #fffd; color: #23304a; font-size: 12px; white-space: nowrap; }
 @keyframes pulse { 50% { transform: scale(1.14); } }
+.far .stop { width: 20px; height: 20px; margin: -10px; border-width: 2px; font-size: 0; }
+.far .stop:not(.now) span { display: none; }
+.far .stop span { top: 18px; }
+.zoom { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
+.zoom button { width: 40px; height: 40px; border-radius: 10px; background: var(--card); box-shadow: 0 2px 8px #0004; font-size: 22px; font-weight: 800; }
 .map-foot { width: min(420px, 92vw); padding: 8px 0 max(12px, env(safe-area-inset-bottom)); text-align: center; font-size: 13px; color: var(--muted); }
 .map-foot .primary { margin-top: 8px; font-size: 15px; }
 .dark #map-scroll { background: #1c3550; }
 .dark #map .land { fill: #33473a; stroke: #52684f; }
+#city-levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+#city-levels button { aspect-ratio: 1; border-radius: 12px; background: var(--key); font-weight: 800; font-size: 17px; }
+#city-levels .done { background: var(--correct); color: #fff; }
+#city-levels .now { background: #e8930a; color: #fff; }
+#city-levels button:disabled { opacity: .5; cursor: default; font-size: 13px; }
 
 /* Bulmaca */
 #board-wrap { flex: 1; width: min(460px, 100%); min-height: 0; container-type: size; display: flex; align-items: center; justify-content: center; }
@@ -41,3 +54,4 @@
 .letter.on { background: #e8930a; color: #fff; }
 #extra { font-size: 12px; padding: 6px 0 max(10px, env(safe-area-inset-bottom)); }
 #won { text-align: center; }
+#won .link { margin-top: 12px; font-size: 13px; }

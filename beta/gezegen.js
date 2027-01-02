@@ -1,8 +1,10 @@
 // Gezegen Harfle: harf çarkından kelime kurup çapraz bulmacayı doldurma.
 (() => {
   const LEVELS = window.GEZEGEN_BOLUMLER, MAP = window.GEZEGEN_HARITA, CITIES = T("gezegen.sehirler");
-  const HINTS = 3;                                  // her durakta ücretsiz ipucu
-  const STORE = "harfle-beta:gezegen";              // asıl siteye taşınırken "harfle:gezegen" olacak
+  const HINTS = 3;                                  // her bölümde ücretsiz ipucu
+  const PER_CITY = 10;
+  const OPEN = Math.ceil(LEVELS.length / PER_CITY);  // bölümü hazır olan şehir sayısı
+  const STORE = "harfle-beta:gezegen2";             // asıl siteye taşınırken "harfle:gezegen" olacak
   const $ = id => document.getElementById(id);
   const upper = s => s.toLocaleUpperCase("tr-TR");
   const read = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k)) ?? fallback; } catch { return fallback; } };
@@ -38,36 +40,89 @@
   }
 
   // ---------- Harita ----------
+  const doneIn = c => LEVELS.slice(c * PER_CITY, (c + 1) * PER_CITY).filter((_, n) => save[c * PER_CITY + n]?.done).length;
+  const label = i => T("gezegen.bolum", { sehir: CITIES[i / PER_CITY | 0], no: i % PER_CITY + 1, toplam: PER_CITY });
+  const allDone = () => LEVELS.every((_, i) => save[i]?.done);
+  const box = () => $("map-scroll");
+  let zoom = 1, view = null;                        // view: haritada bakılan nokta (dönünce aynı yerde kal)
+
+  // Harita ekranı her zaman doldurur, daha fazla küçülmez
+  const minZoom = () => Math.max(box().clientWidth / MAP.w, box().clientHeight / MAP.h);
+
   function renderMap() {
-    const now = current(), all = LEVELS.every((_, i) => save[i]?.done);
+    const now = current() / PER_CITY | 0, all = allDone();
     const line = pts => pts.map(p => p.join(",")).join(" ");
-    $("map").innerHTML = `<svg viewBox="0 0 ${MAP.w} ${MAP.h}" width="${MAP.w}" height="${MAP.h}" aria-hidden="true">
-      ${MAP.ulkeler.map(d => `<path class="land" d="${d}"/>`).join("")}
+    $("map").innerHTML = `<svg viewBox="0 0 ${MAP.w} ${MAP.h}" aria-hidden="true">
+      <path class="land" d="${MAP.kara}"/>
       <polyline class="route" points="${line(MAP.sehirler)}"/>
-      <polyline class="route walked" points="${line(MAP.sehirler.slice(0, (all ? LEVELS.length : now + 1)))}"/></svg>`;
-    MAP.sehirler.slice(0, LEVELS.length).forEach(([x, y], i) => {
-      const done = save[i]?.done, open = done || i === now;
-      const stop = el("button", { type: "button", className: "stop" + (done ? " done" : i === now ? " now" : ""), textContent: done ? "✓" : open ? i + 1 : "🔒" },
-        el("span", { textContent: CITIES[i] }));
-      stop.style.left = x + "px"; stop.style.top = y + "px";
-      stop.setAttribute("aria-label", T("gezegen.bolum", { no: i + 1, sehir: CITIES[i] }));
-      stop.onclick = () => open ? openLevel(i) : toast(T("gezegen.kilitli"));
+      <polyline class="route walked" points="${line(MAP.sehirler.slice(0, now + 1))}"/></svg>`;
+    MAP.sehirler.forEach((_, c) => {
+      const ready = c < OPEN, done = ready && doneIn(c) === PER_CITY, here = ready && c === now && !done;
+      const stop = el("button", { type: "button", className: "stop" + (done ? " done" : here ? " now" : ""), textContent: done ? "✓" : ready && c <= now ? `${doneIn(c)}/${PER_CITY}` : "🔒" },
+        el("span", { textContent: CITIES[c] }));
+      stop.setAttribute("aria-label", CITIES[c]);
+      stop.onclick = () => !ready ? toast(T("gezegen.yakinda")) : c <= now ? openCity(c) : toast(T("gezegen.kilitli"));
       $("map").append(stop);
     });
-    $("go").textContent = all ? T("gezegen.bitti") : T("gezegen.oyna", { sehir: CITIES[now] });
-    $("go").onclick = () => openLevel(now);
+    applyZoom();
+    $("go").textContent = all ? T("gezegen.bitti") : T("gezegen.oyna", { sehir: CITIES[now], no: current() % PER_CITY + 1 });
+    $("go").onclick = () => all ? openCity(OPEN - 1) : openLevel(current());
   }
-  function centerMap() {
-    const box = $("map-scroll"), [x, y] = MAP.sehirler[current()];
-    box.scrollTo(x - box.clientWidth / 2, y - box.clientHeight / 2);
+
+  function applyZoom() {
+    $("map").style.width = MAP.w * zoom + "px";
+    $("map").style.height = MAP.h * zoom + "px";
+    $("map").classList.toggle("far", zoom < .7);
+    $("map").querySelectorAll(".stop").forEach((stop, c) => {
+      stop.style.left = MAP.sehirler[c][0] * zoom + "px";
+      stop.style.top = MAP.sehirler[c][1] * zoom + "px";
+    });
   }
+  const centerOn = ([x, y]) => box().scrollTo(x * zoom - box().clientWidth / 2, y * zoom - box().clientHeight / 2);
+  const middle = () => [(box().scrollLeft + box().clientWidth / 2) / zoom, (box().scrollTop + box().clientHeight / 2) / zoom];
+  function setZoom(next) {
+    const at = middle();
+    zoom = Math.min(2, Math.max(minZoom(), next));
+    applyZoom(); centerOn(at);
+  }
+  $("zoom-in").addEventListener("click", () => setZoom(zoom * 1.5));
+  $("zoom-out").addEventListener("click", () => setZoom(zoom / 1.5));
+  addEventListener("resize", () => { if (!level) setZoom(zoom); });
+
+  // Bilgisayarda haritayı fareyle tutup sürükle (telefonda parmakla zaten kayar)
+  let grab = null;
+  $("map-scroll").addEventListener("pointerdown", e => {
+    if (e.pointerType !== "mouse" || e.button || e.target.closest("button")) return;
+    grab = { x: e.clientX + box().scrollLeft, y: e.clientY + box().scrollTop };
+    box().classList.add("grabbing");
+  });
+  addEventListener("pointermove", e => { if (grab) box().scrollTo(grab.x - e.clientX, grab.y - e.clientY); });
+  addEventListener("pointerup", () => { grab = null; box().classList.remove("grabbing"); });
+
   function showMap() {
     level = null;
     $("play").hidden = true; $("map-view").hidden = false;
     $("title").textContent = T("gezegen.baslik");
     $("back").textContent = T("gezegen.geri");
-    renderMap(); centerMap();
+    renderMap();
+    zoom = Math.max(zoom, minZoom()); applyZoom();
+    centerOn(view || MAP.sehirler[current() / PER_CITY | 0]);
   }
+
+  // Şehrin 10 bölümü
+  function openCity(c) {
+    const now = current();
+    $("city-title").textContent = CITIES[c];
+    $("city-levels").replaceChildren(...LEVELS.slice(c * PER_CITY, (c + 1) * PER_CITY).map((_, n) => {
+      const i = c * PER_CITY + n, done = save[i]?.done, open = done || i === now;
+      const button = el("button", { type: "button", disabled: !open, className: done ? "done" : open ? "now" : "", textContent: open ? n + 1 : "🔒" });
+      button.setAttribute("aria-label", label(i));
+      button.onclick = () => { $("city").close(); openLevel(i); };
+      return button;
+    }));
+    $("city").showModal();
+  }
+  $("city").addEventListener("click", e => { if (e.target === $("city")) $("city").close(); });
 
   // ---------- Bulmaca ----------
   let level = null, index = 0, letters = [], picked = [], dragging = false, moved = false;
@@ -80,10 +135,10 @@
   };
 
   function openLevel(i) {
-    if (!level) history.pushState({ level: i }, "");
+    if (!level) { view = middle(); history.pushState({ level: i }, ""); }
     index = i; level = LEVELS[i]; letters = [...level.letters]; picked = [];
     $("map-view").hidden = true; $("play").hidden = false;
-    $("title").textContent = T("gezegen.bolum", { no: i + 1, sehir: CITIES[i] });
+    $("title").textContent = label(i);
     $("back").textContent = T("gezegen.harita");
     renderBoard(); renderWheel(); showWord();
   }
@@ -207,8 +262,11 @@
     p.done = true; persist();
     const i = index;
     setTimeout(() => {
-      $("won-title").textContent = T("gezegen.kazandin", { sehir: CITIES[i] });
-      $("won-next").textContent = i + 1 < LEVELS.length ? T("gezegen.siradaki", { sehir: CITIES[i + 1] }) : T("gezegen.bitti");
+      if (level !== LEVELS[i]) return;
+      const city = i / PER_CITY | 0, cityDone = doneIn(city) === PER_CITY;
+      $("won-title").textContent = cityDone ? T("gezegen.sehirBitti", { sehir: CITIES[city] }) : T("gezegen.kazandin");
+      $("won-next").textContent = !cityDone ? label(i) : i + 1 < LEVELS.length ? T("gezegen.siradaki", { sehir: CITIES[city + 1] }) : T("gezegen.bitti");
+      $("won-next-level").hidden = i + 1 >= LEVELS.length;
       $("won").showModal();
       confetti();
       [523, 659, 784, 1047].forEach((f, n) => beep(f, .25, n * .13));
@@ -251,9 +309,10 @@
   }
 
   $("won").addEventListener("cancel", e => e.preventDefault());
-  $("won-ok").addEventListener("click", () => { $("won").close(); history.back(); });
+  $("won-ok").addEventListener("click", () => { $("won").close(); view = null; history.back(); });
+  $("won-next-level").addEventListener("click", () => { $("won").close(); openLevel(index + 1); });
   $("back").addEventListener("click", e => { if (level) { e.preventDefault(); history.back(); } });
-  addEventListener("popstate", () => { $("won").close(); showMap(); });
+  addEventListener("popstate", () => { $("won").close(); $("city").close(); showMap(); });
   history.replaceState(null, "");
   showMap();
 })();

@@ -7,8 +7,8 @@
   <title>Gezegen Harfle</title>
   <link rel="icon" href="../favicon.png">
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=2.0.0b1">
-  <link rel="stylesheet" href="gezegen.css?v=2.0.0b1">
+  <link rel="stylesheet" href="style.css?v=2.0.0b2">
+  <link rel="stylesheet" href="gezegen.css?v=2.0.0b2">
 </head>
 <body class="gz">
   <span class="beta-tag">BETA</span>
@@ -20,7 +20,13 @@
   <div id="toast" role="status" aria-live="polite"></div>
 
   <section id="map-view">
-    <div id="map-scroll"><div id="map"></div></div>
+    <div class="map-box">
+      <div id="map-scroll"><div id="map"></div></div>
+      <div class="zoom">
+        <button type="button" id="zoom-in" data-t-aria="gezegen.yakinlas" data-t-title="gezegen.yakinlas">+</button>
+        <button type="button" id="zoom-out" data-t-aria="gezegen.uzaklas" data-t-title="gezegen.uzaklas">−</button>
+      </div>
+    </div>
     <div class="map-foot">
       <p data-t="gezegen.anlat"></p>
       <button type="button" class="primary" id="go"></button>
@@ -38,17 +44,24 @@
     <p class="muted" id="extra"></p>
   </section>
 
+  <dialog id="city">
+    <form method="dialog"><button class="close" data-t-aria="genel.kapat">✕</button></form>
+    <h2 id="city-title"></h2>
+    <div id="city-levels"></div>
+  </dialog>
+
   <dialog id="won">
     <h2 id="won-title"></h2>
     <p id="won-next"></p>
-    <button type="button" class="primary" id="won-ok" data-t="gezegen.devam"></button>
+    <button type="button" class="primary" id="won-next-level" data-t="gezegen.sonraki"></button>
+    <button type="button" class="link" id="won-ok" data-t="gezegen.devam"></button>
   </dialog>
   <canvas id="confetti" aria-hidden="true"></canvas>
 
-  <script src="metinler.js?v=2.0.0b1"></script>
+  <script src="metinler.js?v=2.0.0b2"></script>
   <script src="../metin-yukle.js?v=1.10.0"></script>
-  <script src="gezegen-bolumler.js?v=2.0.0b1"></script>
-  <script src="gezegen-harita.js?v=2.0.0b1"></script>
-  <script src="gezegen.js?v=2.0.0b1"></script>
+  <script src="gezegen-bolumler.js?v=2.0.0b2"></script>
+  <script src="gezegen-harita.js?v=2.0.0b2"></script>
+  <script src="gezegen.js?v=2.0.0b2"></script>
 </body>
 </html>
