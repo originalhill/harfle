@@ -325,7 +325,7 @@ a.primary { text-align: center; text-decoration: none; }
 
 /* Ana sayfa: oyun kartları */
 body.home #home { width: min(360px, 94vw); padding: 8px 2px 14px; gap: 12px; justify-content: safe center; }
-body.home .sub { visibility: hidden; height: 6px; padding: 0; overflow: hidden; }
+body.home #daylabel { display: none; }
 #home-hello { font-size: 13px; color: var(--muted); font-weight: 700; }
 .game { border-radius: 22px; padding: 0 12px 12px; color: #fff; background: linear-gradient(160deg, var(--a), var(--b)); box-shadow: 0 8px 20px #0003; overflow: hidden; animation: rise .35s ease-out backwards; }
 .game.daily { --a: #3b9c45; --b: #1d5f2a; }

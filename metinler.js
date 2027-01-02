@@ -360,6 +360,7 @@ window.HARFLE_TEXT = {
   // Yeni özellik ortadaki sayıyı (1.9.3 → 1.10.0), küçük düzeltme sondakini (1.9.3 → 1.9.4) artırır.
   // Yeni satır EN ÜSTE eklenir; HTML dosyalarındaki ?v= değerleri de güncellenir.
   surumNotlari: [
+    ["1.10.1", "2027-01-02", ["Site artık ana sayfayla açılıyor."]],
     ["1.10.0", "2027-01-01", ["Pazar günleri artık 7 harfli kelime: ilk denemede bilene 5 altın.", "6 harfli kelimeler +2, 7 harfli kelimeler +4 puan kazandırıyor.", "Uzun kelimelerde hız bonusu için daha çok süre var.", "İstatistiklerde 5, 6 ve 7 harfli kelimeler ayrı ayrı görünüyor."]],
     ["1.9.5", "2027-01-01", ["\"Nasıl oynanır?\" ve altın sayfaları daha sade bir dille yeniden yazıldı."]],
     ["1.9.4", "2027-01-01", ["Perde arkası: oyundaki bütün yazılar tek bir dosyada toplandı."]],

@@ -1189,7 +1189,8 @@
   setTimeout(() => $("grid").classList.remove("intro"), 900);
   if (game().finished) goHome();
   if (!read("harfle-beta:seen", false)) { show("help"); write("harfle-beta:seen", true); }
-  if (location.hash === "#menu") { history.replaceState(null, "", location.pathname); goHome(); }   // Gezegen Harfle'den menüye dönüş
+  if (location.hash) history.replaceState(null, "", location.pathname);
+  goHome();                                     // site ana sayfayla açılır
   if (location.hash === "#hesabi-sil") openDelete();   // gizlilik sayfasındaki bağlantı
   if (location.hash === "#surumler") openChangelog();
   offerRestore();

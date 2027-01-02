@@ -1175,6 +1175,7 @@
   $("grid").classList.add("intro");
   setTimeout(() => $("grid").classList.remove("intro"), 900);
   if (game().finished) goHome();
+  goHome();                                     // site ana sayfayla açılır
   if (!read("harfle:seen", false)) { show("help"); write("harfle:seen", true); }
   if (location.hash === "#hesabi-sil") openDelete();   // gizlilik sayfasındaki bağlantı
   if (location.hash === "#surumler") openChangelog();
