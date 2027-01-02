@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Gezegen Harfle</title>
+  <link rel="icon" href="../favicon.png">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=2.0.0b1">
+  <link rel="stylesheet" href="gezegen.css?v=2.0.0b1">
+</head>
+<body class="gz">
+  <span class="beta-tag">BETA</span>
+  <header>
+    <a class="back" id="back" href="./#menu"></a>
+    <h1 id="title"></h1>
+    <span class="spacer"></span>
+  </header>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <section id="map-view">
+    <div id="map-scroll"><div id="map"></div></div>
+    <div class="map-foot">
+      <p data-t="gezegen.anlat"></p>
+      <button type="button" class="primary" id="go"></button>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div id="board-wrap"><div id="cross" data-t-aria="gezegen.bulmaca"></div></div>
+    <p id="word" aria-live="polite"></p>
+    <div class="controls">
+      <button type="button" class="round" id="shuffle" data-t-aria="gezegen.karistir" data-t-title="gezegen.karistir">🔀</button>
+      <div id="wheel" data-t-aria="gezegen.cark"><svg viewBox="0 0 100 100"><polyline id="trail"/></svg></div>
+      <button type="button" class="round" id="hint"></button>
+    </div>
+    <p class="muted" id="extra"></p>
+  </section>
+
+  <dialog id="won">
+    <h2 id="won-title"></h2>
+    <p id="won-next"></p>
+    <button type="button" class="primary" id="won-ok" data-t="gezegen.devam"></button>
+  </dialog>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <script src="metinler.js?v=2.0.0b1"></script>
+  <script src="../metin-yukle.js?v=1.10.0"></script>
+  <script src="gezegen-bolumler.js?v=2.0.0b1"></script>
+  <script src="gezegen-harita.js?v=2.0.0b1"></script>
+  <script src="gezegen.js?v=2.0.0b1"></script>
+</body>
+</html>

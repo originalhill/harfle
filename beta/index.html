@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Harfle – Günlük Kelime Oyunu</title>
+  <meta name="description" content="Her gün yeni bir Türkçe kelime. 6 tahminde bulabilir misin?">
+  <link rel="icon" href="../favicon.png">
+  <link rel="apple-touch-icon" href="../favicon.png">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=2.0.0b1">
+</head>
+<body>
+  <span class="beta-tag">BETA</span>
+  <header>
+    <div class="side">
+      <button class="icon" data-open="help" data-t-aria="ust.nasilOynanir" data-t-title="ust.nasilOynanir">?</button>
+      <button class="icon" data-open="settings" data-t-aria="ust.ayarlar" data-t-title="ust.ayarlar">⚙</button>
+    </div>
+    <h1><button type="button" id="home-btn" data-t-title="genel.anaSayfaBaslik" data-t-aria="genel.anaSayfaEtiket"><img src="../logo.png" alt="" width="758" height="116"></button></h1>
+    <div class="side right">
+      <button class="icon" data-open="stats" data-t-aria="ust.istatistikler" data-t-title="ust.istatistikler">📊</button>
+      <button class="icon" data-open="board-dialog" data-t-aria="ust.siralama" data-t-title="ust.siralama">🏆</button>
+    </div>
+  </header>
+  <p class="sub"><span id="daylabel" data-t="ust.gunlukOyun"></span><button type="button" id="streak" data-t-aria="ust.seri"><span class="flame" aria-hidden="true">🔥</span> <b id="streak-count">0</b></button><button type="button" id="gold" data-t-aria="ust.altin" data-t-title="ust.altin"><em class="coin"></em> 0</button><button id="account" class="link" hidden></button></p>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <main>
+    <div id="grid" data-t-aria="oyun.tahminler"></div>
+  </main>
+  <div id="keyboard" data-t-aria="oyun.klavye"></div>
+  <section id="home">
+    <p id="home-hello"></p>
+    <h2 id="home-title"></h2>
+    <p class="countdown"><span data-t="anaSayfa.kalanSure"></span><b id="home-countdown">--:--:--</b></p>
+    <button type="button" class="primary" id="home-today"></button>
+    <button type="button" class="primary tint blue" id="home-archive" data-t="anaSayfa.arsiv"></button>
+    <button type="button" class="primary tint orange" id="home-stats" data-t="anaSayfa.istatistikler"></button>
+    <a class="primary tint planet" href="gezegen.html" data-t="anaSayfa.gezegen"></a>
+  </section>
+  <section id="stats" aria-labelledby="stats-title">
+    <div class="page">
+      <div class="page-head">
+        <button type="button" class="back" id="stats-back" data-t="genel.geri"></button>
+        <h2 id="stats-title" data-t="istatistik.baslik"></h2>
+      </div>
+      <div class="hero">
+        <p id="result" hidden></p>
+        <div id="after" hidden>
+          <div class="next"><span data-t="istatistik.kalanSure"></span> <b id="countdown">--:--:--</b></div>
+          <button type="button" class="google" id="back-archive" data-t="istatistik.arsiveDon" hidden></button>
+        </div>
+        <div id="signin-promo"></div>
+        <button type="button" class="primary" id="share" data-t="istatistik.paylas" hidden></button>
+        <button type="button" class="primary tint blue" id="to-puzzle" data-t="istatistik.bulmacayaDon"></button>
+      </div>
+      <div class="numbers" id="numbers"></div>
+      <div class="card ring-card">
+        <svg viewBox="0 0 42 42" aria-hidden="true">
+          <circle class="track" cx="21" cy="21" r="15.9155"/>
+          <circle id="ring" cx="21" cy="21" r="15.9155"/>
+        </svg>
+        <div><b id="ring-value"></b><span id="ring-label"></span></div>
+      </div>
+      <div class="card">
+        <h3 data-t="istatistik.dagilim"></h3>
+        <div class="tabs" id="dist-tabs" role="tablist">
+          <button type="button" role="tab" data-len="all" data-t="istatistik.hepsi"></button>
+          <button type="button" role="tab" data-len="5" data-t="istatistik.harf5"></button>
+          <button type="button" role="tab" data-len="6" data-t="istatistik.harf6"></button>
+          <button type="button" role="tab" data-len="7" data-t="istatistik.harf7"></button>
+        </div>
+        <div id="dist"></div>
+      </div>
+      <div class="card">
+        <h3 data-t="istatistik.uzunlukBaslik"></h3>
+        <table id="lengths"></table>
+      </div>
+      <h3 data-t="istatistik.ayrintilar"></h3>
+      <div id="details"></div>
+      <div class="card">
+        <h3 data-t="istatistik.son30"></h3>
+        <div id="history"></div>
+        <p class="muted" data-t="istatistik.son30Aciklama"></p>
+      </div>
+    </div>
+  </section>
+  <footer>
+    <span data-t="altBilgi.telif"></span>
+    <a href="../gizlilik.html" data-t="altBilgi.gizlilik"></a>
+    <a href="../cerezler.html" data-t="altBilgi.cerezler"></a>
+    <button type="button" class="link" id="delete-open" data-t="altBilgi.hesabiSil"></button>
+    <button type="button" class="link" id="version-open" data-t-title="altBilgi.surumNotlari"></button>
+  </footer>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <dialog id="help">
+    <form method="dialog"><button class="close" data-t-aria="genel.kapat">✕</button></form>
+    <h2 data-t="yardim.baslik"></h2>
+    <p data-t-html="yardim.giris"></p>
+    <p class="ex"><span class="mini correct">K</span><span class="mini">A</span><span class="mini">L</span><span class="mini">E</span><span class="mini">M</span></p>
+    <p data-t-html="yardim.yesil"></p>
+    <p class="ex"><span class="mini">D</span><span class="mini present">E</span><span class="mini">N</span><span class="mini">İ</span><span class="mini">Z</span></p>
+    <p data-t-html="yardim.sari"></p>
+    <p class="ex"><span class="mini">B</span><span class="mini">U</span><span class="mini">L</span><span class="mini">U</span><span class="mini absent">T</span></p>
+    <p data-t-html="yardim.kirmizi"></p>
+    <p data-t-html="yardim.puan"></p>
+    <p data-t-html="yardim.altin"></p>
+    <p data-t-html="yardim.arsiv"></p>
+    <p data-t-html="yardim.anlam"></p>
+    <p class="muted" data-t-html="yardim.not"></p>
+  </dialog>
+
+  <dialog id="streak-dialog">
+    <form method="dialog"><button class="close" data-t-aria="genel.kapat">✕</button></form>
+    <h2 data-t="seri.baslik"></h2>
+    <div id="streak-body"></div>
+  </dialog>
+
+  <dialog id="changelog">
+    <form method="dialog"><button class="close" data-t-aria="genel.kapat">✕</button></form>
+    <h2 data-t="altBilgi.surumNotlari"></h2>
+    <ul id="changelog-list"></ul>
+  </dialog>
+
+  <dialog id="shop">
+    <form method="dialog"><button class="close" data-t-aria="genel.kapat">✕</button></form>
+    <h2 data-t="altin.baslik"></h2>
+    <div id="shop-body"></div>
+  </dialog>
+
+  <dialog id="settings">
+    <form method="dialog"><button class="close" data-t-aria="genel.kapat">✕</button></form>
+    <h2 data-t="ayarlar.baslik"></h2>
+    <label class="row"><span data-t="ayarlar.ses"></span> <input type="checkbox" id="set-sound"></label>
+    <label class="row"><span data-t="ayarlar.koyu"></span> <input type="checkbox" id="set-dark"></label>
+    <label class="row"><span data-t="ayarlar.renkKoru"></span> <input type="checkbox" id="set-symbols"></label>
+    <div id="account-area"></div>
+  </dialog>
+
+
+  <dialog id="board-dialog">
+    <form method="dialog"><button class="close" data-t-aria="genel.kapat">✕</button></form>
+    <h2 data-t="siralama.baslik"></h2>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-kind="week" data-t="siralama.buHafta"></button>
+      <button role="tab" data-kind="streak" data-t="siralama.seri"></button>
+      <button role="tab" data-kind="all" data-t="siralama.tumZamanlar"></button>
+    </div>
+    <div id="board"></div>
+  </dialog>
+
+  <dialog id="archive">
+    <form method="dialog"><button class="close" data-t-aria="genel.kapat">✕</button></form>
+    <h2 data-t="arsiv.baslik"></h2>
+    <div class="month">
+      <button type="button" class="icon" id="prev-month" data-t-aria="arsiv.oncekiAy">‹</button>
+      <b id="month-name"></b>
+      <button type="button" class="icon" id="next-month" data-t-aria="arsiv.sonrakiAy">›</button>
+    </div>
+    <div id="calendar"></div>
+    <p class="muted" data-t-html="arsiv.aciklama"></p>
+  </dialog>
+
+  <dialog id="meaning">
+    <form method="dialog"><button class="close" data-t-aria="genel.kapat">✕</button></form>
+    <h2 id="meaning-word"></h2>
+    <div id="meaning-body" aria-live="polite"></div>
+  </dialog>
+
+  <dialog id="delete">
+    <form method="dialog"><button class="close" data-t-aria="genel.kapat">✕</button></form>
+    <h2 data-t="hesapSil.baslik"></h2>
+    <div id="delete-body"></div>
+  </dialog>
+
+  <dialog id="nick">
+    <h2 data-t="hesap.takmaAdBaslik"></h2>
+    <p data-t="hesap.takmaAdAciklama"></p>
+    <form id="nick-form">
+      <input id="nick-input" maxlength="16" autocomplete="off" data-t-placeholder="hesap.takmaAdIpucu" data-t-aria="hesap.takmaAdKutu">
+      <p id="nick-error" class="error" role="alert"></p>
+      <button class="primary" data-t="hesap.kaydet"></button>
+      <button type="button" class="link" id="nick-later" data-t="hesap.sonra"></button>
+    </form>
+  </dialog>
+
+  <script src="metinler.js?v=2.0.0b1"></script>
+  <script src="../metin-yukle.js?v=1.10.0"></script>
+  <script src="config.js?v=2.0.0b1"></script>
+  <script src="../words.js?v=2.0.0b1"></script>
+  <script src="../words6.js?v=2.0.0b1"></script>
+  <script src="../words7.js?v=2.0.0b1"></script>
+  <script src="app.js?v=2.0.0b1"></script>
+</body>
+</html>
