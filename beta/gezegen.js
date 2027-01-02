@@ -188,6 +188,7 @@
     const scene = window.GEZEGEN_MANZARA[i / PER_CITY | 0];
     $("scene").className = scene.name;
     $("scene").querySelector("svg").innerHTML = scene.art;
+    $("deco").innerHTML = scene.wheel;
     index = i; level = LEVELS[i]; letters = [...level.letters]; picked = [];
     $("map-view").hidden = true; $("play").hidden = false;
     $("title").textContent = label(i);
@@ -217,7 +218,7 @@
 
   const spot = i => {                               // çarktaki i. harfin yeri (yüzde)
     const a = i / letters.length * 2 * Math.PI - Math.PI / 2;
-    return [50 + 36 * Math.cos(a), 50 + 36 * Math.sin(a)];
+    return [50 + 33.5 * Math.cos(a), 50 + 33.5 * Math.sin(a)];
   };
   let buttons = [];                                 // harf sırasına göre (karıştırınca yerleri değişir)
   let order = [];                                   // order[i] = i. harfin çarktaki yeri

@@ -79,3 +79,9 @@
 @keyframes puff { from { opacity: .9; } to { opacity: 0; transform: translate(8px, -6px); } }
 @media (prefers-reduced-motion: reduce) { .fly, .bob, .sway, .puff { animation: none; } }
 .gz header .mute { width: 68px; height: 34px; font-size: 18px; text-align: right; }
+
+/* Süslü çark: ortası porselen gibi açık (koyu temada lacivert) */
+#play #wheel { border: 0; background: radial-gradient(circle, #fff 0 45%, #fdf3e1 90%); box-shadow: 0 0 0 1px #0002, 0 8px 22px #0005; }
+.dark #play #wheel { background: radial-gradient(circle, #252e42 0 45%, #1a2132 90%); }
+.letter { z-index: 1; }
+#play .letter.on { box-shadow: 0 0 0 3px #fff, 0 3px 10px #0004; }

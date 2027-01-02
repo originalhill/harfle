@@ -75,9 +75,32 @@
 
   const trees = list => list.map(([x, y, r]) => `<rect x="${x - 2}" y="${y}" width="4" height="${r + 8}" fill="#7a5a36"/><circle cx="${x}" cy="${y}" r="${r}" fill="#5f9e72"/>`).join("");
 
+  // Harf çarkının süslü çerçevesi (100 x 100). Ortası sade kalır ki harfler rahat okunsun.
+  const around = (n, shape) => many(n, i => `<g transform="rotate(${i * 360 / n} 50 50)">${shape}</g>`);
+  const rim = (color, edge, inner, motif, flower) => `
+    <circle cx="50" cy="50" r="47.4" fill="none" stroke="${color}" stroke-width="5.200"/>
+    <circle cx="50" cy="50" r="49.6" fill="none" stroke="${edge}" stroke-width=".8"/>
+    <circle cx="50" cy="50" r="44.8" fill="none" stroke="${edge}" stroke-width=".8"/>
+    <circle cx="50" cy="50" r="43.6" fill="none" stroke="${inner}" stroke-width=".5" stroke-dasharray=".1 2.2" stroke-linecap="round"/>
+    ${around(16, motif)}
+    <g opacity=".09">${flower}</g>`;
+
+  // İstanbul: İznik çinisi mavisi, beyaz laleler, mercan noktalar
+  const cini = rim("#1f5fa8", "#e8b54a", "#1f5fa8",
+    `<path d="M50 4 C48.3 4 47.5 2.700 47.7 .7 L49.1 1.900 L50 .3 L50.9 1.900 L52.3 .7 C52.5 2.700 51.7 4 50 4Z" fill="#e4572e" stroke="#fff" stroke-width=".45" stroke-linejoin="round"/>
+     <path d="M50 4.200 V5 M50 4.800 Q48.6 4.900 47.9 3.900 M50 4.800 Q51.4 4.900 52.1 3.900" fill="none" stroke="#7fd6c2" stroke-width=".5" stroke-linecap="round"/>
+     <g transform="rotate(11.25 50 50)"><circle cx="50" cy="2.600" r=".9" fill="#fff"/></g>`,
+    around(8, `<path d="M50 50 C42 42 44 30 50 24 C56 30 58 42 50 50Z" fill="#1f5fa8"/>`));
+
+  // Edirne: yaprak yeşili, minik ayçiçekleri
+  const aycicegi = rim("#3f7d4a", "#e8b54a", "#c9871a",
+    `${many(8, i => `<ellipse cx="50" cy="1.100" rx=".65" ry="1.350" fill="#ffd23f" transform="rotate(${i * 45} 50 2.600)"/>`)}<circle cx="50" cy="2.600" r=".9" fill="#6b431f"/>
+     <g transform="rotate(11.25 50 50)"><ellipse cx="50" cy="2.600" rx="1.700" ry=".7" fill="#a8d08d"/></g>`,
+    around(12, `<ellipse cx="50" cy="35" rx="3.500" ry="11" fill="#e0a100"/>`) + `<circle cx="50" cy="50" r="7" fill="#c9871a"/>`);
+
   window.GEZEGEN_MANZARA = [
-    { name: "istanbul", art: isles + bridge + tower + ferry + gull(70, 55, 1.1, 0) + gull(104, 34, .8, -1.3) + gull(196, 62, .7, -2.1) + gull(322, 20, .9, -.7) },
-    { name: "edirne", art: `<path d="M-20 152 Q60 118 150 146 Q260 112 420 140 V168 H-20Z" fill="#8cbf6a"/>`
+    { name: "istanbul", wheel: cini, art: isles + bridge + tower + ferry + gull(70, 55, 1.1, 0) + gull(104, 34, .8, -1.3) + gull(196, 62, .7, -2.1) + gull(322, 20, .9, -.7) },
+    { name: "edirne", wheel: aycicegi, art: `<path d="M-20 152 Q60 118 150 146 Q260 112 420 140 V168 H-20Z" fill="#8cbf6a"/>`
         + trees([[120, 132, 11], [276, 130, 13], [296, 138, 9]]) + mosque + stoneBridge
         + [[300, 178, .8], [322, 184, 1], [346, 176, .75], [368, 186, 1.05], [391, 178, .8]].map(a => sunflower(...a)).join("")
         + gull(72, 44, .8, -.4) + gull(310, 52, .7, -1.8) }
